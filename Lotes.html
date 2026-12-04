@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Lotes</title>
   <link rel="icon" href="logo_movil.png" type="image/png">
+  <link rel="stylesheet" href="loader.css">
   <style>
     body {
       min-height: 100vh;
@@ -22,7 +23,7 @@
       min-height: 100vh;
       box-sizing: border-box;
       padding: 20px;
-      padding-bottom: 140px;
+      padding-bottom: 20px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -33,7 +34,7 @@
     h1 {
       width: 100%;
       box-sizing: border-box;
-      margin: 0 0 20px;
+      margin: auto 0 20px;
       padding: 12px 24px;
       border-radius: 12px;
       background: #d32f2f;
@@ -432,9 +433,15 @@
     #salir-detalle:hover {
       background: #e53935;
     }
+    .pie-derechos { padding-top: 24px; color: #bbb; font-size: 12px; line-height: 1.5; text-align: center; }
+    .pie-derechos { margin-top: auto; }
   </style>
 </head>
 <body>
+  <div id="loader" class="loader-pantalla" role="status">
+    <img class="loader-logo" src="logo-loader.png" alt="">
+    <span class="loader-texto">Cargando lotes…</span>
+  </div>
   <main>
     <h1>Lotes</h1>
     <form class="lote-form" novalidate>
@@ -484,6 +491,7 @@
       <a class="back-link" href="index.html">Menú</a>
       <button id="vaciar-lista" type="button">Vaciar lista</button>
     </div>
+    <footer class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</footer>
   </main>
   <dialog id="detalle-lote" aria-labelledby="titulo-detalle-lote">
     <div class="detalle-titulo">
@@ -822,6 +830,9 @@
       .catch((error) => {
         console.error("Error cargando productos vendidos:", error);
         mostrarAviso("No se pudieron cargar los lotes. Recargue la página.", null);
+      })
+      .finally(() => {
+        document.getElementById("loader").hidden = true;
       });
   </script>
 </body>

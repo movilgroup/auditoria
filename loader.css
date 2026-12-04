@@ -1,0 +1,43 @@
+.loader-pantalla {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+
+.loader-pantalla[hidden] {
+  display: none;
+  opacity: 0;
+  /* Conserva el loader un instante cuando la respuesta llega enseguida. */
+  transition: display 900ms allow-discrete, opacity 150ms ease 750ms;
+}
+
+.loader-logo {
+  display: block;
+  width: min(360px, calc(100% - 40px));
+  height: auto;
+  animation: loader-parpadeo 1.4s ease-in-out infinite;
+}
+
+.loader-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes loader-parpadeo {
+  50% { opacity: .3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-pantalla[hidden] {
+    opacity: 1;
+    transition: display 900ms allow-discrete;
+  }
+  .loader-logo { animation: none; }
+}

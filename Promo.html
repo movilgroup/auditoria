@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111111">
+  <title>Promo</title>
+  <link rel="icon" href="logo_movil.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css">
+  <link rel="stylesheet" href="loader.css">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #090909; color: #fff; font-family: Arial, sans-serif; }
+    main {
+      max-width: 480px;
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: auto;
+      padding: max(28px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+      background: #111;
+      display: flex;
+      flex-direction: column;
+    }
+    .marca { display: block; width: 92px; margin: 8px auto 16px; }
+    h1 { margin: 0 0 24px; text-align: center; font-size: 26px; }
+    label { display: block; margin-bottom: 6px; }
+    .obligatorio { color: #ff6876; }
+    fieldset { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
+    input, select, button { font: inherit; border-radius: 10px; min-height: 46px; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #666; background: #212121; color: #fff; }
+    input[readonly], select:disabled { background: #181818; color: #ccc; }
+    input[readonly].seleccionado, select.seleccionado, #promo:valid { background: #a51d2d; border-color: #e36470; color: #fff; }
+    select option { background: #212121; color: #fff; }
+    .ts-control { min-height: 46px; padding: 10px; border: 1px solid #444; border-radius: 10px; }
+    .ts-wrapper .ts-control, .ts-wrapper.focus .ts-control, .ts-dropdown { background: #222; color: #fff; }
+    .ts-wrapper .ts-control, .ts-control > input, .ts-dropdown { font-size: 16px; }
+    .ts-control > input { min-height: 0; color: #fff; }
+    .ts-wrapper.seleccionado .ts-control { background: #a51d2d; border-color: #e36470; }
+    .ts-dropdown { border: 1px solid #444; }
+    .ts-dropdown .active { background: #d32f2f; color: #fff; }
+    .fila { display: grid; gap: 12px; }
+    @media (min-width: 380px) {
+      .fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .ayuda { display: block; margin-top: 6px; color: #bbb; font-size: 13px; }
+    button { padding: 10px 8px; border: 1px solid #666; background: transparent; color: #fff; cursor: pointer; }
+    #confirmar { border-color: transparent; background: #167344; }
+    #borrar { border-color: transparent; background: #215ab5; }
+    .boton-menu { display: block; min-height: 46px; margin-top: 12px; padding: 12px; border: 1px solid #73767b; border-radius: 10px; background: #53565b; color: #fff; text-align: center; text-decoration: none; }
+    .boton-menu:hover, .boton-menu:focus-visible { background: #64676d; }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 2px solid #ff8888; outline-offset: 3px; }
+    #estado { min-height: 1.5em; margin: 16px 0 0; color: #eee; }
+    .pie-derechos { padding-top: 24px; color: #bbb; font-size: 12px; line-height: 1.5; text-align: center; }
+    .pie-derechos { margin-top: auto; }
+    #carga-exitosa { width: min(320px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: 14px; background: #167344; color: #fff; text-align: center; }
+    #carga-exitosa::backdrop { background: rgb(0 0 0 / 65%); }
+    #carga-exitosa h2 { margin: 0 0 18px; font-size: 22px; }
+    #carga-exitosa button { min-width: 120px; border-color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="loader" class="loader-pantalla" role="status">
+    <img class="loader-logo" src="logo-loader.png" alt="">
+    <span class="loader-texto">Cargando…</span>
+  </div>
+  <main>
+    <img class="marca" src="logo%20claro.png" alt="Claro">
+    <h1>Promo</h1>
+    <form id="form-promo" method="post" hidden>
+      <fieldset id="campos-promo" disabled>
+        <div>
+          <label for="vendedor">Vendedor <span class="obligatorio" aria-hidden="true">*</span></label>
+          <input id="vendedor" name="vendedor" class="seleccionado" readonly>
+        </div>
+        <div>
+          <label for="supervisor">Supervisor <span class="obligatorio" aria-hidden="true">*</span></label>
+          <input id="supervisor" name="supervisor" class="seleccionado" readonly>
+        </div>
+        <div>
+          <label for="zona">Zona <span class="obligatorio" aria-hidden="true">*</span></label>
+          <select id="zona" name="zona" required>
+            <option value="">Todas las zonas</option>
+          </select>
+        </div>
+        <div>
+          <label for="codigo-psr">Código PSR <span class="obligatorio" aria-hidden="true">*</span></label>
+          <select id="codigo-psr" name="codigoPSR" required disabled>
+            <option value="">Seleccioná un código PSR</option>
+          </select>
+        </div>
+        <div class="fila">
+          <div>
+            <label for="lote">Lote <span class="obligatorio" aria-hidden="true">*</span></label>
+            <input id="lote" name="lote" pattern="[A-Za-z]{3}[0-9]{4}" maxlength="7" autocapitalize="characters" aria-describedby="formato-lote" required>
+            <small id="formato-lote" class="ayuda">3 letras y 4 números (ABC1234)</small>
+          </div>
+          <div>
+            <label for="linea">Línea <span class="obligatorio" aria-hidden="true">*</span></label>
+            <input id="linea" name="linea" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" aria-describedby="formato-linea" required>
+            <small id="formato-linea" class="ayuda">Exactamente 10 dígitos</small>
+          </div>
+        </div>
+        <div>
+          <label for="promo">Promo <span class="obligatorio" aria-hidden="true">*</span></label>
+          <select id="promo" name="promo" required>
+            <option value="">Seleccioná una promo</option>
+            <option>$5.000</option>
+            <option>Carga $4.000 y llevate $9.000</option>
+            <option>Carga $5.000 y llevate $9.000</option>
+          </select>
+        </div>
+        <div class="fila">
+          <button id="confirmar" type="submit" disabled>Confirmar</button>
+          <button id="borrar" type="button">Borrar Formulario</button>
+        </div>
+      </fieldset>
+      <a class="boton-menu" href="index.html">Menú</a>
+    </form>
+    <p id="estado" role="status"></p>
+    <footer class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</footer>
+  </main>
+
+  <dialog id="carga-exitosa" aria-labelledby="titulo-carga-exitosa">
+    <h2 id="titulo-carga-exitosa">Carga Exitosa</h2>
+    <form method="dialog">
+      <button autofocus>Aceptar</button>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+  <script>
+    const apiPromos = "/api/promos";
+    const formulario = document.getElementById("form-promo");
+    const campos = document.getElementById("campos-promo");
+    const zona = formulario.elements.zona;
+    const codigoPSR = formulario.elements.codigoPSR;
+    const selectorPSR = typeof TomSelect === "function" ? new TomSelect(codigoPSR, {
+      create: false,
+      sortField: { field: "text", direction: "asc" },
+      placeholder: "Buscar por código o nombre de PSR...",
+      maxOptions: 500,
+      plugins: { clear_button: { title: "Quitar PSR seleccionado" } },
+      render: { no_results: () => '<div class="no-results">No se encontraron códigos PSR</div>' }
+    }) : null;
+    const confirmar = document.getElementById("confirmar");
+    const estado = document.getElementById("estado");
+    const loader = document.getElementById("loader");
+    const cargaExitosa = document.getElementById("carga-exitosa");
+    const codigosPorZona = new Map();
+    const opcionesPSR = new Map();
+    let zonaElegida = "";
+    let cargaPendiente;
+
+    function actualizarCodigos() {
+      const opciones = [];
+      for (const [id, psr] of opcionesPSR) {
+        if (zonaElegida && psr.zona !== zonaElegida) continue;
+        opciones.push({ value: id, text: psr.etiqueta });
+      }
+
+      if (selectorPSR) {
+        selectorPSR.clear(true);
+        selectorPSR.clearOptions();
+        selectorPSR.setTextboxValue("");
+        selectorPSR.addOptions(opciones);
+        if (opciones.length) selectorPSR.enable();
+        else selectorPSR.disable();
+      } else {
+        codigoPSR.replaceChildren(
+          new Option("Seleccioná un código PSR", ""),
+          ...opciones.map(({ value, text }) => new Option(text, value))
+        );
+        codigoPSR.disabled = opciones.length === 0;
+      }
+      actualizarSeleccion();
+    }
+
+    function actualizarSeleccion() {
+      const seleccionado = opcionesPSR.get(codigoPSR.value);
+      zona.value = seleccionado?.zona ?? zonaElegida;
+      zona.classList.toggle("seleccionado", Boolean(zona.value));
+      (selectorPSR?.wrapper ?? codigoPSR).classList.toggle("seleccionado", Boolean(seleccionado));
+      confirmar.disabled = !seleccionado;
+    }
+
+    async function iniciar() {
+      const respuesta = await fetch("/api/contexto");
+      if (respuesta.status === 401) {
+        window.location.replace("index.html");
+        return;
+      }
+      if (!respuesta.ok) throw new Error("No se pudieron cargar los PSR");
+      const { vendedor, supervisor, psr: registrosPSR } = await respuesta.json();
+
+      formulario.elements.vendedor.defaultValue = vendedor;
+      formulario.elements.supervisor.defaultValue = supervisor;
+      formulario.hidden = false;
+      estado.textContent = "Cargando zonas y códigos PSR…";
+
+      for (const { zona: nombreZona, codigo, nombre } of registrosPSR) {
+
+        if (!codigosPorZona.has(nombreZona)) codigosPorZona.set(nombreZona, new Map());
+        codigosPorZona.get(nombreZona).set(codigo, nombre);
+      }
+
+      const zonas = [...codigosPorZona.keys()].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+      for (const nombreZona of zonas) {
+        zona.add(new Option(nombreZona, nombreZona));
+        for (const [codigo, nombre] of codigosPorZona.get(nombreZona)) {
+          opcionesPSR.set(String(opcionesPSR.size + 1), {
+            codigo,
+            zona: nombreZona,
+            etiqueta: nombre ? `${codigo} - ${nombre}` : codigo
+          });
+        }
+      }
+      campos.disabled = false;
+      zona.disabled = zonas.length === 0;
+      actualizarCodigos();
+      estado.textContent = zonas.length ? "" : "No hay zonas con códigos PSR para este vendedor.";
+    }
+
+    zona.addEventListener("change", () => {
+      zonaElegida = zona.value;
+      actualizarCodigos();
+      estado.textContent = "";
+    });
+
+    codigoPSR.addEventListener("change", actualizarSeleccion);
+
+    function limitarInsercion(campo, patron) {
+      campo.addEventListener("beforeinput", event => {
+        const texto = event.data ?? event.dataTransfer?.getData("text/plain");
+        if (!texto || !event.inputType.startsWith("insert")) return;
+
+        const inicio = campo.value.slice(0, campo.selectionStart);
+        const fin = campo.value.slice(campo.selectionEnd);
+        if (!patron.test(inicio + texto + fin)) event.preventDefault();
+      });
+    }
+
+    limitarInsercion(formulario.elements.lote, /^(?:[a-z]{0,2}|[a-z]{3}[0-9]{0,4})$/i);
+    limitarInsercion(formulario.elements.linea, /^[0-9]{0,10}$/);
+    formulario.elements.lote.addEventListener("input", event => {
+      const campo = event.target;
+      if (campo.value === campo.value.toUpperCase()) return;
+
+      const { selectionStart, selectionEnd } = campo;
+      campo.value = campo.value.toUpperCase();
+      campo.setSelectionRange(selectionStart, selectionEnd);
+    });
+
+    function borrarFormulario() {
+      cargaPendiente = undefined;
+      formulario.reset();
+      zonaElegida = "";
+      actualizarCodigos();
+    }
+
+    document.getElementById("borrar").addEventListener("click", () => {
+      borrarFormulario();
+      if (!zona.disabled) estado.textContent = "";
+    });
+
+    cargaExitosa.addEventListener("close", () => zona.focus());
+
+    formulario.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (campos.disabled) return;
+      const seleccionado = opcionesPSR.get(codigoPSR.value);
+      if (!seleccionado || seleccionado.zona !== zona.value) return;
+
+      const registro = Object.fromEntries(new FormData(formulario));
+      delete registro.vendedor;
+      delete registro.supervisor;
+      registro.codigoPSR = seleccionado.codigo;
+      registro.lote = registro.lote.toUpperCase();
+      const datos = JSON.stringify(registro);
+
+      try {
+        if (cargaPendiente?.datos !== datos) {
+          const ahora = new Date();
+          const mes = String(ahora.getMonth() + 1).padStart(2, "0");
+          const dia = String(ahora.getDate()).padStart(2, "0");
+          cargaPendiente = { datos, id: crypto.randomUUID(), fecha: `${ahora.getFullYear()}-${mes}-${dia}` };
+        }
+
+        const { id, fecha } = cargaPendiente;
+        campos.disabled = true;
+        selectorPSR?.lock();
+        estado.textContent = "Guardando en Google Sheets…";
+        loader.querySelector(".loader-texto").textContent = estado.textContent;
+        loader.hidden = false;
+        // El servidor debe usar id para evitar duplicados y devolverlo solo después de guardar la fila.
+        const respuesta = await fetch(apiPromos, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...registro, fecha, id }),
+          redirect: "error",
+          signal: AbortSignal.timeout(20000)
+        });
+        if (respuesta.status === 401) {
+          estado.textContent = "La sesión venció. Volvé al menú e iniciá sesión antes de cargar nuevamente.";
+          return;
+        }
+        if ([404, 405, 501].includes(respuesta.status)) {
+          estado.textContent = "El servicio de guardado en Google Sheets todavía no está conectado.";
+          return;
+        }
+        if (![200, 201].includes(respuesta.status) || (await respuesta.json())?.id !== id) {
+          throw new Error("Sin confirmación de guardado");
+        }
+      } catch {
+        estado.textContent = "No se pudo confirmar el guardado en Google Sheets. Volvé a intentarlo.";
+        return;
+      } finally {
+        loader.hidden = true;
+        campos.disabled = false;
+        selectorPSR?.unlock();
+      }
+      borrarFormulario();
+      estado.textContent = "";
+      cargaExitosa.showModal();
+    });
+
+    window.addEventListener("pageshow", async event => {
+      if (!event.persisted) return;
+      const respuesta = await fetch("/api/sesion").catch(() => null);
+      if (respuesta?.status === 401) window.location.replace("index.html");
+    });
+
+    iniciar().catch(() => {
+      estado.textContent = "No se pudieron cargar los datos de Promo. Recargá la página para reintentar.";
+    }).finally(() => {
+      loader.hidden = true;
+    });
+  </script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <title>Menu Principal MG</title>
 
@@ -11,246 +11,219 @@
 
   <meta name="theme-color" content="#000000">
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
+  <link rel="stylesheet" href="loader.css">
   <style>
+    * { box-sizing: border-box; }
+
     body {
       background: linear-gradient(180deg, #000000, #1a1a1a);
       color: white;
       margin: 0;
       font-family: Arial, sans-serif;
+      line-height: 1.5;
     }
 
     .container-box {
       max-width: 480px;
       min-height: 100vh;
+      min-height: 100svh;
       margin: auto;
       text-align: center;
       background: #111;
       padding: 20px;
-      padding-bottom: 100px;
-      box-sizing: border-box;
+      padding-top: max(20px, env(safe-area-inset-top));
+      padding-right: max(20px, env(safe-area-inset-right));
+      padding-bottom: max(20px, env(safe-area-inset-bottom));
+      padding-left: max(20px, env(safe-area-inset-left));
       display: flex;
       flex-direction: column;
-      justify-content: center;
+    }
+
+    .contenido-menu { margin-block: auto; }
+
+    .btn {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 16px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font: inherit;
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
+      cursor: pointer;
     }
 
     .logo {
+      display: block;
       width: 140px;
+      max-width: 100%;
       margin: 20px auto;
-    }
-
-    .header {
-      font-size: 14px;
-      color: #bbb;
-      margin-bottom: 10px;
-    }
-
-    .selected-name {
-      font-weight: bold;
-      margin-bottom: 15px;
-      color: #ff5252;
     }
 
     .btn-claro {
       background-color: #d32f2f;
-      color: white;
-      border: none;
-      width: 100%;
-      margin-bottom: 12px;
-      padding: 14px;
-      border-radius: 10px;
-      transition: all 0.3s ease;
     }
 
-    .btn-lotes {
-      width: 50%;
-      align-self: center;
-    }
-
-    .btn-claro:hover {
-      background-color: #ff5252;
-      transform: scale(1.02);
+    .btn-claro:hover, .btn-claro:active {
+      background-color: #b71c1c;
     }
 
     .btn-back {
-      background: transparent;
-      border: 1px solid #555;
-      color: #ccc;
-      margin-top: 10px;
-      padding: 12px;
-      border-radius: 10px;
+      background: #53565b;
+      border-color: #73767b;
     }
+
+    .btn-back:hover { background: #64676d; }
+    :focus-visible { outline: 2px solid #ff8888; outline-offset: 3px; }
+    .btn:disabled { opacity: .65; cursor: default; }
 
     .hidden { display: none; }
 
-    /* ===== LOADER ===== */
-
-    #loader {
-      position: fixed;
-      inset: 0;
-      background: black;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      z-index: 9999;
-      transition: opacity .4s ease;
+    #login-form {
+      display: grid;
+      gap: 16px;
+      text-align: left;
     }
 
-    .logo-loader {
-      position: relative;
-      width: 180px;
-      height: 180px;
-    }
+    #login-form h1 { margin: 0; font-size: 24px; text-align: center; }
+    #login-form label { display: block; margin-bottom: 6px; }
 
-    .logo-base {
+    #login-form input {
       width: 100%;
-      filter: grayscale(100%) brightness(0.5);
+      min-height: 48px;
+      font: inherit;
+      padding: 12px;
+      border: 1px solid #666;
+      border-radius: 10px;
+      background: #212121;
+      color: white;
     }
 
-    .logo-fill {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      clip-path: inset(100% 0 0 0);
-      animation: llenar 2.2s cubic-bezier(0.65, 0, 0.35, 1) forwards;
-    }
-
-    /* brillo */
-    .logo-fill::after {
-      content: "";
-      position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent);
-      transform: rotate(25deg);
-      animation: brillo 2.2s ease-in-out forwards;
-    }
-
-    @keyframes llenar {
-      0% { clip-path: inset(100% 0 0 0); }
-      100% { clip-path: inset(0% 0 0 0); }
-    }
-
-    @keyframes brillo {
-      0% { transform: translateX(-100%) rotate(25deg); }
-      100% { transform: translateX(100%) rotate(25deg); }
-    }
-
-    .fade-in {
-      animation: fadeIn 0.4s ease-in-out;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
+    #login-estado { min-height: 1.5em; margin: 0; color: #ffabab; }
+    .pie-menu:not([hidden]) { padding-top: 24px; }
+    .pie-derechos { padding-top: 24px; color: #bbb; font-size: 12px; line-height: 1.5; text-align: center; }
   </style>
 </head>
 
 <body>
 
-  <!-- LOADER -->
-  <div id="loader">
-    <div class="logo-loader">
-      <img src="https://i.postimg.cc/66GFrCnz/logo-claro-removebg-preview.png" class="logo-base">
-      <img src="https://i.postimg.cc/66GFrCnz/logo-claro-removebg-preview.png" class="logo-fill">
-    </div>
+  <div id="loader" class="loader-pantalla" role="status" hidden>
+    <img class="loader-logo" src="logo-loader.png" alt="">
+    <span class="loader-texto">Verificando…</span>
   </div>
 
   <div class="container-box">
 
-    <img src="https://i.postimg.cc/prB8Q5s6/logo-claro.png" class="logo">
+    <main class="contenido-menu">
+      <img src="logo%20claro.png" class="logo" alt="Claro">
 
-    <!-- SUPERVISORES -->
-    <div id="seccion-supervisores">
-      <div class="header">Seleccionar Supervisor</div>
-      <div id="supervisores"></div>
-    </div>
+      <section id="seccion-login">
+        <form id="login-form" method="post">
+          <h1>Iniciar sesión</h1>
+          <div>
+            <label for="usuario">Usuario</label>
+            <input id="usuario" name="usuario" type="text" autocomplete="username" autocapitalize="none" required>
+          </div>
+          <div>
+            <label for="contrasena">Contraseña</label>
+            <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn-claro" type="submit">Ingresar</button>
+          <p id="login-estado" role="status"></p>
+        </form>
+      </section>
 
-    <button id="btn-lotes" class="btn btn-claro btn-lotes" onclick="window.location.href='Lotes.html'">Lotes</button>
+      <a id="btn-promo" class="btn btn-claro hidden" href="Promo.html">Promo</a>
+    </main>
 
-    <!-- CATEGORÍAS -->
-    <div id="seccion-categorias" class="hidden">
-
-      <div class="header">Supervisor seleccionado</div>
-      <div id="nombreSupervisor" class="selected-name"></div>
-
-      <div class="header">Seleccionar Categoría</div>
-
-      <button class="btn btn-claro" onclick="redirigir('auditoria.html')">Auditoría</button>
-      <button class="btn btn-claro" onclick="redirigir('acompanamiento.html')">Acompañamiento</button>
-      <button class="btn btn-claro" onclick="redirigir('clausurado.html')">Clausurado</button>
-      <button class="btn btn-claro" onclick="redirigir('prospecto.html')">Prospecto</button>
-
-      <button class="btn btn-back" onclick="volver()">← Cambiar Supervisor</button>
-    </div>
-
+    <footer>
+      <div id="pie-menu" class="pie-menu" hidden>
+        <button id="cerrar-sesion" class="btn btn-back" type="button">Cerrar sesión</button>
+      </div>
+      <div class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</div>
+    </footer>
   </div>
 
   <script>
-    let supervisorSeleccionado = "";
+    const botonPromo = document.getElementById("btn-promo");
 
-    const contenedor = document.getElementById("supervisores");
-    const seccionSup = document.getElementById("seccion-supervisores");
-    const seccionCat = document.getElementById("seccion-categorias");
-    const nombreSup = document.getElementById("nombreSupervisor");
-    const botonLotes = document.getElementById("btn-lotes");
+    const seccionLogin = document.getElementById("seccion-login");
+    const formulario = document.getElementById("login-form");
+    const usuario = document.getElementById("usuario");
+    const contrasena = document.getElementById("contrasena");
+    const estado = document.getElementById("login-estado");
+    const ingresar = formulario.querySelector('button[type="submit"]');
+    const cerrarSesion = document.getElementById("cerrar-sesion");
+    const pieMenu = document.getElementById("pie-menu");
+    const loader = document.getElementById("loader");
 
-    fetch("supervisor-caminante.json")
-      .then(res => res.json())
-      .then(data => {
-        Object.keys(data).forEach(nombre => {
-          const btn = document.createElement("button");
+    function mostrarMenu() {
+      formulario.reset();
+      estado.textContent = "";
+      seccionLogin.classList.add("hidden");
+      botonPromo.classList.remove("hidden");
+      pieMenu.hidden = false;
+      botonPromo.focus();
+    }
 
-          btn.textContent = nombre;
-          btn.className = "btn btn-claro";
+    formulario.addEventListener("submit", async event => {
+      event.preventDefault();
+      const nombreIngresado = usuario.value.trim();
+      const claveIngresada = contrasena.value;
+      ingresar.disabled = true;
+      estado.textContent = "Verificando…";
+      loader.hidden = false;
 
-          btn.onclick = () => {
-            supervisorSeleccionado = nombre;
-            nombreSup.textContent = nombre;
-
-            seccionSup.classList.add("hidden");
-            botonLotes.classList.add("hidden");
-            seccionCat.classList.remove("hidden");
-            seccionCat.classList.add("fade-in");
-          };
-
-          contenedor.appendChild(btn);
+      try {
+        const respuesta = await fetch("/api/sesion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usuario: nombreIngresado, clave: claveIngresada })
         });
-      })
-      .catch(() => {
-        console.error("Error cargando supervisores");
-      })
-      .finally(() => {
-        ocultarLoader();
-      });
+        if (respuesta.status === 401) {
+          estado.textContent = "Usuario o contraseña incorrectos.";
+          contrasena.select();
+          return;
+        }
+        if (respuesta.status === 429) {
+          estado.textContent = "Demasiados intentos. Esperá un momento antes de volver a intentar.";
+          return;
+        }
+        if (!respuesta.ok) throw new Error("No se pudo iniciar sesión");
+        mostrarMenu();
+      } catch {
+        estado.textContent = "No se pudo iniciar sesión. Volvé a intentarlo.";
+      } finally {
+        loader.hidden = true;
+        ingresar.disabled = false;
+      }
+    });
 
-    function ocultarLoader() {
-      const loader = document.getElementById("loader");
-      loader.style.opacity = "0";
-      loader.style.pointerEvents = "none";
-
-      setTimeout(() => {
-        loader.style.display = "none";
-      }, 400);
+    function mostrarLogin() {
+      botonPromo.classList.add("hidden");
+      pieMenu.hidden = true;
+      seccionLogin.classList.remove("hidden");
     }
 
-    /* fallback por si algo falla */
-    setTimeout(ocultarLoader, 4000);
+    cerrarSesion.addEventListener("click", async () => {
+      const respuesta = await fetch("/api/sesion", { method: "DELETE" }).catch(() => null);
+      if (respuesta?.ok) {
+        mostrarLogin();
+        usuario.focus();
+      } else {
+        alert("No se pudo cerrar sesión. Volvé a intentarlo.");
+      }
+    });
 
-    function redirigir(url) {
-      window.location.href = `${url}?supervisor=${encodeURIComponent(supervisorSeleccionado)}`;
-    }
+    window.addEventListener("pageshow", async () => {
+      const respuesta = await fetch("/api/sesion").catch(() => null);
+      if (respuesta?.ok) mostrarMenu();
+      else if (respuesta?.status === 401) mostrarLogin();
+    });
 
-    function volver() {
-      seccionCat.classList.add("hidden");
-      seccionSup.classList.remove("hidden");
-      botonLotes.classList.remove("hidden");
-    }
   </script>
 
 </body>

@@ -17,6 +17,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
+<link rel="stylesheet" href="loader.css">
 <style>
 
 html, body {
@@ -135,41 +136,6 @@ input, select, textarea, button {
   accent-color:#d32f2f;
 }
 
-#globalLoader {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.95);
-  display: none;
-  justify-content: center;
-  align-items: center;
-  z-index: 999999;
-}
-
-.loader-box {
-  position: relative;
-  width: 140px;
-  height: 140px;
-}
-
-.loader-base {
-  width: 100%;
-  filter: grayscale(100%) brightness(0.5);
-}
-
-.loader-fill {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  clip-path: inset(100% 0 0 0);
-  animation: loaderFill 1.8s ease-in-out infinite;
-}
-
-@keyframes loaderFill {
-  0% { clip-path: inset(100% 0 0 0); }
-  50% { clip-path: inset(0% 0 0 0); }
-  100% { clip-path: inset(100% 0 0 0); }
-}
-
 /* 🔎 ESTILOS BUSCADOR */
 .ts-control{
   background:#222 !important;
@@ -195,17 +161,15 @@ input, select, textarea, button {
   color:white !important;
 }
 
+.pie-derechos { padding-top: 24px; color: #bbb; font-size: 12px; line-height: 1.5; text-align: center; }
 </style>
 </head>
 
 <body>
 
-<!-- LOADER GLOBAL -->
-<div id="globalLoader">
-  <div class="loader-box">
-    <img src="https://i.postimg.cc/66GFrCnz/logo-claro-removebg-preview.png" class="loader-base">
-    <img src="https://i.postimg.cc/66GFrCnz/logo-claro-removebg-preview.png" class="loader-fill">
-  </div>
+<div id="globalLoader" class="loader-pantalla" role="status" hidden>
+  <img class="loader-logo" src="logo-loader.png" alt="">
+  <span class="loader-texto">Cargando…</span>
 </div>
 
 <div class="box">
@@ -363,6 +327,8 @@ input, select, textarea, button {
   <button class="btn btn-clear" onclick="location.reload()">Borrar formulario</button>
 </div>
 
+<footer class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</footer>
+
 </div>
 
 <!-- MODALES -->
@@ -433,11 +399,11 @@ document.getElementById("supervisorInput").value = supervisor;
 // FUNCIONES LOADER
 
 function showLoader(){
-  document.getElementById("globalLoader").style.display = "flex";
+  document.getElementById("globalLoader").hidden = false;
 }
 
 function hideLoader(){
-  document.getElementById("globalLoader").style.display = "none";
+  document.getElementById("globalLoader").hidden = true;
 }
 
 const caminanteSelect = document.getElementById("caminanteSelect");

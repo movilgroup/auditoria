@@ -1,0 +1,6 @@
+{
+  "name": "caminantes-promo",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.mjs" }
+}

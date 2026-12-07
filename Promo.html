@@ -24,20 +24,23 @@
       flex-direction: column;
     }
     .marca { display: block; width: 92px; margin: 8px auto 16px; }
-    h1 { margin: 0 0 24px; text-align: center; font-size: 26px; }
+    .nombre-usuario { margin: 0 0 8px; text-align: center; font-size: 20px; }
+    .contador-lotes { margin: 0 0 24px; text-align: center; color: #ddd; font-size: 14px; }
+    .contador-lotes strong { color: #fff; }
     label { display: block; margin-bottom: 6px; }
     .obligatorio { color: #ff6876; }
     fieldset { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
-    input, select, button { font: inherit; border-radius: 10px; min-height: 46px; }
-    input, select { width: 100%; padding: 10px; border: 1px solid #666; background: #212121; color: #fff; }
+    input, select, textarea, button { font: inherit; border-radius: 10px; min-height: 46px; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #666; background: #212121; color: #fff; }
+    textarea { resize: vertical; }
     input[readonly], select:disabled { background: #181818; color: #ccc; }
     input[readonly].seleccionado, select.seleccionado, #promo:valid { background: #a51d2d; border-color: #e36470; color: #fff; }
     select option { background: #212121; color: #fff; }
     .ts-control { min-height: 46px; padding: 10px; border: 1px solid #444; border-radius: 10px; }
-    .ts-wrapper .ts-control, .ts-wrapper.focus .ts-control, .ts-dropdown { background: #222; color: #fff; }
+    .ts-wrapper .ts-control, .ts-wrapper.single.input-active .ts-control, .ts-dropdown { background: #222; color: #fff; }
     .ts-wrapper .ts-control, .ts-control > input, .ts-dropdown { font-size: 16px; }
-    .ts-control > input { min-height: 0; color: #fff; }
-    .ts-wrapper.seleccionado .ts-control { background: #a51d2d; border-color: #e36470; }
+    .ts-control > input { min-height: 0; background: transparent; color: #fff; }
+    .ts-wrapper.single.seleccionado .ts-control { background: #a51d2d; border-color: #e36470; }
     .ts-dropdown { border: 1px solid #444; }
     .ts-dropdown .active { background: #d32f2f; color: #fff; }
     .fila { display: grid; gap: 12px; }
@@ -45,6 +48,11 @@
       .fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .ayuda { display: block; margin-top: 6px; color: #bbb; font-size: 13px; }
+    .campo-con-tilde { position: relative; }
+    .campo-con-tilde input { padding-right: 36px; }
+    .tilde { display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #ff6876; font-weight: bold; pointer-events: none; }
+    .campo-con-tilde input:valid + .tilde { display: block; }
+    .error-lote:not(:empty) { display: block; margin-top: 6px; color: #ff6876; font-size: 13px; }
     button { padding: 10px 8px; border: 1px solid #666; background: transparent; color: #fff; cursor: pointer; }
     #confirmar { border-color: transparent; background: #167344; }
     #borrar { border-color: transparent; background: #215ab5; }
@@ -57,8 +65,7 @@
     .pie-derechos { margin-top: auto; }
     #carga-exitosa { width: min(320px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: 14px; background: #167344; color: #fff; text-align: center; }
     #carga-exitosa::backdrop { background: rgb(0 0 0 / 65%); }
-    #carga-exitosa h2 { margin: 0 0 18px; font-size: 22px; }
-    #carga-exitosa button { min-width: 120px; border-color: #fff; }
+    #carga-exitosa h2 { margin: 0; font-size: 22px; }
   </style>
 </head>
 <body>
@@ -68,7 +75,10 @@
   </div>
   <main>
     <img class="marca" src="logo%20claro.png" alt="Claro">
-    <h1>Promo</h1>
+    <h1 id="nombre-usuario" class="nombre-usuario" hidden></h1>
+    <p id="contador-lotes" class="contador-lotes" role="status" hidden>
+      Cantidad de Lotes registrados: <strong id="cantidad-lotes">…</strong>
+    </p>
     <form id="form-promo" method="post" hidden>
       <fieldset id="campos-promo" disabled>
         <div>
@@ -94,13 +104,20 @@
         <div class="fila">
           <div>
             <label for="lote">Lote <span class="obligatorio" aria-hidden="true">*</span></label>
-            <input id="lote" name="lote" pattern="[A-Za-z]{3}[0-9]{4}" maxlength="7" autocapitalize="characters" aria-describedby="formato-lote" required>
-            <small id="formato-lote" class="ayuda">3 letras y 4 números (ABC1234)</small>
+            <div class="campo-con-tilde">
+              <input id="lote" name="lote" placeholder="ABC1234" pattern="[A-Za-z]{3}[0-9]{4}" maxlength="7" autocapitalize="characters" aria-describedby="error-lote formato-lote" required>
+              <span class="tilde" aria-hidden="true">✓</span>
+            </div>
+            <small id="error-lote" class="error-lote" role="status"></small>
+            <small id="formato-lote" class="ayuda">3 letras y 4 números</small>
           </div>
           <div>
             <label for="linea">Línea <span class="obligatorio" aria-hidden="true">*</span></label>
-            <input id="linea" name="linea" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" aria-describedby="formato-linea" required>
-            <small id="formato-linea" class="ayuda">Exactamente 10 dígitos</small>
+            <div class="campo-con-tilde">
+              <input id="linea" name="linea" type="text" placeholder="3xxx-xxxxxx" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" aria-describedby="formato-linea" required>
+              <span class="tilde" aria-hidden="true">✓</span>
+            </div>
+            <small id="formato-linea" class="ayuda">Exactamente 10 dígitos, sin guion</small>
           </div>
         </div>
         <div>
@@ -108,9 +125,12 @@
           <select id="promo" name="promo" required>
             <option value="">Seleccioná una promo</option>
             <option>$5.000</option>
-            <option>Carga $4.000 y llevate $9.000</option>
             <option>Carga $5.000 y llevate $9.000</option>
           </select>
+        </div>
+        <div>
+          <label for="observaciones">Observaciones</label>
+          <textarea id="observaciones" name="observaciones" rows="3" maxlength="500"></textarea>
         </div>
         <div class="fila">
           <button id="confirmar" type="submit" disabled>Confirmar</button>
@@ -124,19 +144,21 @@
   </main>
 
   <dialog id="carga-exitosa" aria-labelledby="titulo-carga-exitosa">
-    <h2 id="titulo-carga-exitosa">Carga Exitosa</h2>
-    <form method="dialog">
-      <button autofocus>Aceptar</button>
-    </form>
+    <h2 id="titulo-carga-exitosa">Carga exitosa</h2>
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+  <script src="promo-api.js"></script>
   <script>
-    const apiPromos = "/api/promos";
     const formulario = document.getElementById("form-promo");
     const campos = document.getElementById("campos-promo");
     const zona = formulario.elements.zona;
     const codigoPSR = formulario.elements.codigoPSR;
+    const lote = formulario.elements.lote;
+    const errorLote = document.getElementById("error-lote");
+    const nombreUsuario = document.getElementById("nombre-usuario");
+    const contadorLotes = document.getElementById("contador-lotes");
+    const cantidadLotes = document.getElementById("cantidad-lotes");
     const selectorPSR = typeof TomSelect === "function" ? new TomSelect(codigoPSR, {
       create: false,
       sortField: { field: "text", direction: "asc" },
@@ -153,6 +175,9 @@
     const opcionesPSR = new Map();
     let zonaElegida = "";
     let cargaPendiente;
+    let cierreAviso;
+    let revisionLote = 0;
+    let revisionContador = 0;
 
     function actualizarCodigos() {
       const opciones = [];
@@ -186,15 +211,28 @@
       confirmar.disabled = !seleccionado;
     }
 
+    async function actualizarContador() {
+      const revision = ++revisionContador;
+      loader.querySelector(".loader-texto").textContent = "Cargando lotes…";
+      loader.hidden = false;
+      const respuesta = await promoApi.contarLotes().catch(() => null);
+      if (revision !== revisionContador) return;
+      cantidadLotes.textContent = promoApi.formatearCantidadLotes(respuesta);
+      loader.hidden = true;
+    }
+
     async function iniciar() {
-      const respuesta = await fetch("/api/contexto");
-      if (respuesta.status === 401) {
+      const respuesta = await promoApi.contexto();
+      if (respuesta.error === "authentication_required") {
         window.location.replace("index.html");
         return;
       }
-      if (!respuesta.ok) throw new Error("No se pudieron cargar los PSR");
-      const { vendedor, supervisor, psr: registrosPSR } = await respuesta.json();
+      if (!Array.isArray(respuesta.psr)) throw new Error("No se pudieron cargar los PSR");
+      const { vendedor, supervisor, psr: registrosPSR } = respuesta;
 
+      nombreUsuario.textContent = vendedor;
+      nombreUsuario.hidden = false;
+      contadorLotes.hidden = false;
       formulario.elements.vendedor.defaultValue = vendedor;
       formulario.elements.supervisor.defaultValue = supervisor;
       formulario.hidden = false;
@@ -221,6 +259,7 @@
       zona.disabled = zonas.length === 0;
       actualizarCodigos();
       estado.textContent = zonas.length ? "" : "No hay zonas con códigos PSR para este vendedor.";
+      await actualizarContador();
     }
 
     zona.addEventListener("change", () => {
@@ -242,19 +281,36 @@
       });
     }
 
-    limitarInsercion(formulario.elements.lote, /^(?:[a-z]{0,2}|[a-z]{3}[0-9]{0,4})$/i);
+    limitarInsercion(lote, /^(?:[a-z]{0,2}|[a-z]{3}[0-9]{0,4})$/i);
     limitarInsercion(formulario.elements.linea, /^[0-9]{0,10}$/);
-    formulario.elements.lote.addEventListener("input", event => {
-      const campo = event.target;
-      if (campo.value === campo.value.toUpperCase()) return;
+    function mostrarLoteDuplicado(duplicado) {
+      const mensaje = duplicado ? "Lote ya cargado" : "";
+      lote.setCustomValidity(mensaje);
+      if (duplicado) lote.setAttribute("aria-invalid", "true");
+      else lote.removeAttribute("aria-invalid");
+      errorLote.textContent = mensaje;
+    }
 
-      const { selectionStart, selectionEnd } = campo;
-      campo.value = campo.value.toUpperCase();
-      campo.setSelectionRange(selectionStart, selectionEnd);
+    lote.addEventListener("input", async () => {
+      const revision = ++revisionLote;
+      mostrarLoteDuplicado(false);
+      const codigo = lote.value.toUpperCase();
+      if (codigo !== lote.value) {
+        const { selectionStart, selectionEnd } = lote;
+        lote.value = codigo;
+        lote.setSelectionRange(selectionStart, selectionEnd);
+      }
+      if (!lote.validity.valid || cargaPendiente?.lote === codigo) return;
+
+      // La comprobación al guardar sigue siendo obligatoria aunque falle esta consulta.
+      const respuesta = await promoApi.consultarLote(codigo).catch(() => null);
+      if (revision === revisionLote && respuesta?.duplicado === true) mostrarLoteDuplicado(true);
     });
 
     function borrarFormulario() {
       cargaPendiente = undefined;
+      revisionLote++;
+      mostrarLoteDuplicado(false);
       formulario.reset();
       zonaElegida = "";
       actualizarCodigos();
@@ -265,7 +321,10 @@
       if (!zona.disabled) estado.textContent = "";
     });
 
-    cargaExitosa.addEventListener("close", () => zona.focus());
+    cargaExitosa.addEventListener("close", () => {
+      clearTimeout(cierreAviso);
+      zona.focus();
+    });
 
     formulario.addEventListener("submit", async event => {
       event.preventDefault();
@@ -278,6 +337,7 @@
       delete registro.supervisor;
       registro.codigoPSR = seleccionado.codigo;
       registro.lote = registro.lote.toUpperCase();
+      registro.observaciones = registro.observaciones.trim();
       const datos = JSON.stringify(registro);
 
       try {
@@ -285,34 +345,32 @@
           const ahora = new Date();
           const mes = String(ahora.getMonth() + 1).padStart(2, "0");
           const dia = String(ahora.getDate()).padStart(2, "0");
-          cargaPendiente = { datos, id: crypto.randomUUID(), fecha: `${ahora.getFullYear()}-${mes}-${dia}` };
+          cargaPendiente = { datos, lote: registro.lote, id: crypto.randomUUID(), fecha: `${ahora.getFullYear()}-${mes}-${dia}` };
         }
 
         const { id, fecha } = cargaPendiente;
+        revisionLote++;
         campos.disabled = true;
         selectorPSR?.lock();
         estado.textContent = "Guardando en Google Sheets…";
         loader.querySelector(".loader-texto").textContent = estado.textContent;
         loader.hidden = false;
         // El servidor debe usar id para evitar duplicados y devolverlo solo después de guardar la fila.
-        const respuesta = await fetch(apiPromos, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...registro, fecha, id }),
-          redirect: "error",
-          signal: AbortSignal.timeout(20000)
-        });
-        if (respuesta.status === 401) {
+        const respuesta = await promoApi.guardar({ ...registro, fecha, id });
+        if (respuesta.error === "authentication_required") {
           estado.textContent = "La sesión venció. Volvé al menú e iniciá sesión antes de cargar nuevamente.";
           return;
         }
-        if ([404, 405, 501].includes(respuesta.status)) {
-          estado.textContent = "El servicio de guardado en Google Sheets todavía no está conectado.";
+        if (respuesta.error === "duplicate_lot") {
+          cargaPendiente = undefined;
+          mostrarLoteDuplicado(true);
+          estado.textContent = "";
           return;
         }
-        if (![200, 201].includes(respuesta.status) || (await respuesta.json())?.id !== id) {
+        if (respuesta.id !== id) {
           throw new Error("Sin confirmación de guardado");
         }
+        await actualizarContador();
       } catch {
         estado.textContent = "No se pudo confirmar el guardado en Google Sheets. Volvé a intentarlo.";
         return;
@@ -324,12 +382,14 @@
       borrarFormulario();
       estado.textContent = "";
       cargaExitosa.showModal();
+      cierreAviso = setTimeout(() => cargaExitosa.close(), 5000);
     });
 
     window.addEventListener("pageshow", async event => {
       if (!event.persisted) return;
-      const respuesta = await fetch("/api/sesion").catch(() => null);
-      if (respuesta?.status === 401) window.location.replace("index.html");
+      const respuesta = await promoApi.verificar().catch(() => null);
+      if (respuesta?.error === "authentication_required") window.location.replace("index.html");
+      else if (respuesta?.ok && !contadorLotes.hidden) actualizarContador();
     });
 
     iniciar().catch(() => {

@@ -6,11 +6,10 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 const produccion = process.env.NODE_ENV === 'production';
 const puerto = Number(process.env.PORT ?? process.env.PROMOS_PORT ?? 5518);
 const destino = process.env.PROMOS_SCRIPT_URL ??
-  'https://script.google.com/macros/s/AKfycbzeyLmfeO60OSfUFr95ItKbNbvDKDel5p0IYTDox4jE7TDEv-Fb7uPasAGT31StVFoK/exec';
-const token = process.env.PROMOS_TOKEN ?? '';
+  'https://script.google.com/macros/s/AKfycbyx9HLCDQbNaNLhOi2nN-0pGWg1puowkPwzFCPZJA0Z9Xv93cbyV6GpgS384NWZ-eqM/exec';
 const origen = new URL(process.env.PROMOS_ORIGIN ?? `http://127.0.0.1:${puerto}`).origin;
 const destinoValido = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(destino);
-if (produccion && (!origen.startsWith('https://') || !process.env.PROMOS_CUENTAS_JSON || !token || !destinoValido)) {
+if (produccion && (!origen.startsWith('https://') || !process.env.PROMOS_CUENTAS_JSON || !destinoValido)) {
   throw new Error('Producción requiere PROMOS_ORIGIN con HTTPS, PROMOS_CUENTAS_JSON y un Apps Script configurado.');
 }
 
@@ -51,9 +50,9 @@ setInterval(() => {
 }, 60000).unref();
 
 const archivosPublicos = new Set([
-  'index.html', 'Promo.html', 'logo claro.png', 'logo_movil.png', 'loader.css', 'logo-loader.png'
+  'index.html', 'Promo.html', 'promo-api.js', 'logo claro.png', 'logo_movil.png', 'loader.css', 'logo-loader.png'
 ]);
-const tipos = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8' };
+const tipos = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
 function enviarJson(respuesta, estado, datos) {
   respuesta.writeHead(estado, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -64,7 +63,7 @@ async function consultarScript(carga) {
   const respuesta = await fetch(destino, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token, carga }),
+    body: JSON.stringify({ carga }),
     signal: AbortSignal.timeout(18000)
   });
   if (!respuesta.ok) throw new Error('Apps Script no respondió correctamente.');
@@ -141,7 +140,7 @@ async function guardarPromo(peticion, respuesta) {
   if (peticion.method !== 'POST') return enviarJson(respuesta, 405, { error: 'method_not_allowed' });
   const perfil = perfilActivo(peticion);
   if (!perfil) return enviarJson(respuesta, 401, { error: 'authentication_required' });
-  if (!destinoValido || !token) return enviarJson(respuesta, 501, { error: 'not_configured' });
+  if (!destinoValido) return enviarJson(respuesta, 501, { error: 'not_configured' });
 
   const datos = await leerJson(peticion).catch(() => null);
   if (!datos || typeof datos.id !== 'string') {
@@ -149,10 +148,11 @@ async function guardarPromo(peticion, respuesta) {
   }
   const { id, fecha, zona, codigoPSR, lote, linea, promo } = datos;
   const opciones = psrPorVendedor.get(normalizar(perfil.vendedor)) ?? [];
-  if (!opciones.some(psr => psr.zona === zona && psr.codigo === codigoPSR)) {
+  const psr = opciones.findLast(opcion => opcion.zona === zona && opcion.codigo === codigoPSR);
+  if (!psr) {
     return enviarJson(respuesta, 400, { error: 'invalid_psr' });
   }
-  const carga = { id, fecha, zona, codigoPSR, lote, linea, promo, ...perfil };
+  const carga = { id, fecha, zona, codigoPSR, nombrePSR: String(psr.nombre).trim(), lote, linea, promo, ...perfil };
 
   try {
     if ((await consultarScript(carga))?.id === carga.id) {
@@ -190,14 +190,14 @@ createServer(async (peticion, respuesta) => {
   }
 }).listen(puerto, produccion ? '0.0.0.0' : '127.0.0.1', async () => {
   console.log(`Promo: ${origen}`);
-  if (!destinoValido || !token) return;
+  if (!destinoValido) return;
 
   try {
     const prueba = await consultarScript(null);
-    if (prueba?.error === 'invalid_record') {
-      console.log('Apps Script aceptó el token. La prueba no escribió filas.');
+    if (['invalid_record', 'authentication_required'].includes(prueba?.error)) {
+      console.log('Apps Script respondió correctamente. La prueba no escribió filas.');
     } else {
-      console.error('Apps Script no aceptó la prueba. Revisá que PROMOS_TOKEN coincida.');
+      console.error('Apps Script no aceptó la prueba. Revisá que esté publicada la versión actual.');
     }
   } catch {
     console.error('No se pudo comprobar Apps Script. Revisá la conexión y el despliegue.');

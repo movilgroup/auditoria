@@ -30,16 +30,18 @@
       margin: auto;
       text-align: center;
       background: #111;
-      padding: 20px;
-      padding-top: max(20px, env(safe-area-inset-top));
-      padding-right: max(20px, env(safe-area-inset-right));
-      padding-bottom: max(20px, env(safe-area-inset-bottom));
-      padding-left: max(20px, env(safe-area-inset-left));
+      padding: 20px 16px;
+      padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+        max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
       display: flex;
       flex-direction: column;
     }
 
-    .contenido-menu { margin-block: auto; }
+    .contenido-menu { margin-bottom: auto; }
+    .contenido-menu.en-login { margin: auto; width: min(100%, 360px); }
+    #resumen-menu { margin-bottom: 16px; }
+    .nombre-usuario { margin: 0 0 4px; color: #ff6876; font-size: 18px; }
+    .contador-lotes { margin: 0; color: #ddd; font-size: 14px; }
 
     .btn {
       display: grid;
@@ -60,7 +62,12 @@
       display: block;
       width: 140px;
       max-width: 100%;
-      margin: 20px auto;
+      margin: 0 auto 16px;
+    }
+
+    .en-login .logo { margin-bottom: 24px; }
+    @media (max-width: 480px) {
+      .contenido-menu:not(.en-login) .logo { width: 104px; margin-bottom: 12px; }
     }
 
     .btn-claro {
@@ -88,7 +95,8 @@
       text-align: left;
     }
 
-    #login-form h1 { margin: 0; font-size: 24px; text-align: center; }
+    #login-form h1, #login-form label { text-align: center; }
+    #login-form h1 { margin: 0; font-size: 24px; }
     #login-form label { display: block; margin-bottom: 6px; }
 
     #login-form input {
@@ -102,7 +110,12 @@
       color: white;
     }
 
-    #login-estado { min-height: 1.5em; margin: 0; color: #ffabab; }
+    #login-estado { margin: 0; color: #ffabab; text-align: left; }
+    #login-estado:not(:empty) { margin-top: 12px; }
+    @media (max-height: 520px) {
+      .en-login .logo { width: 104px; margin-bottom: 12px; }
+      #login-form { gap: 10px; }
+    }
     .pie-menu:not([hidden]) { padding-top: 24px; }
     .pie-derechos { padding-top: 24px; color: #bbb; font-size: 12px; line-height: 1.5; text-align: center; }
   </style>
@@ -117,7 +130,7 @@
 
   <div class="container-box">
 
-    <main class="contenido-menu">
+    <main class="contenido-menu en-login">
       <img src="logo%20claro.png" class="logo" alt="Claro">
 
       <section id="seccion-login">
@@ -125,18 +138,22 @@
           <h1>Iniciar sesión</h1>
           <div>
             <label for="usuario">Usuario</label>
-            <input id="usuario" name="usuario" type="text" autocomplete="username" autocapitalize="none" required>
+            <input id="usuario" name="usuario" type="text" autocomplete="username" autocapitalize="characters" required>
           </div>
           <div>
             <label for="contrasena">Contraseña</label>
             <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" required>
           </div>
           <button class="btn btn-claro" type="submit">Ingresar</button>
-          <p id="login-estado" role="status"></p>
         </form>
+        <p id="login-estado" role="status"></p>
       </section>
 
-      <a id="btn-promo" class="btn btn-claro hidden" href="Promo.html">Promo</a>
+      <div id="resumen-menu" hidden>
+        <h1 id="nombre-usuario" class="nombre-usuario" hidden></h1>
+        <p class="contador-lotes" role="status">Cantidad de Lotes registrados: <strong id="cantidad-lotes">…</strong></p>
+      </div>
+      <a id="btn-promo" class="btn btn-claro hidden" href="Promo.html">Promoción</a>
     </main>
 
     <footer>
@@ -147,7 +164,9 @@
     </footer>
   </div>
 
+  <script src="promo-api.js"></script>
   <script>
+    const contenidoMenu = document.querySelector(".contenido-menu");
     const botonPromo = document.getElementById("btn-promo");
 
     const seccionLogin = document.getElementById("seccion-login");
@@ -159,41 +178,76 @@
     const cerrarSesion = document.getElementById("cerrar-sesion");
     const pieMenu = document.getElementById("pie-menu");
     const loader = document.getElementById("loader");
+    const textoLoader = loader.querySelector(".loader-texto");
+    const resumenMenu = document.getElementById("resumen-menu");
+    const nombreUsuario = document.getElementById("nombre-usuario");
+    const cantidadLotes = document.getElementById("cantidad-lotes");
 
-    function mostrarMenu() {
+    async function mostrarMenu() {
+      pieMenu.hidden = true;
+      textoLoader.textContent = "Cargando lotes…";
+      loader.hidden = false;
+      const [perfil, lotes] = await Promise.all([
+        promoApi.contexto().catch(() => null),
+        promoApi.contarLotes().catch(() => null)
+      ]);
+      loader.hidden = true;
+      if (perfil?.error === "authentication_required" || lotes?.error === "authentication_required") {
+        mostrarLogin();
+        estado.textContent = "La sesión venció. Volvé a iniciar sesión.";
+        return;
+      }
+
       formulario.reset();
       estado.textContent = "";
+      contenidoMenu.classList.remove("en-login");
       seccionLogin.classList.add("hidden");
+      nombreUsuario.textContent = perfil?.vendedor ?? "";
+      nombreUsuario.hidden = !nombreUsuario.textContent;
+      cantidadLotes.textContent = promoApi.formatearCantidadLotes(lotes);
+      resumenMenu.hidden = false;
       botonPromo.classList.remove("hidden");
       pieMenu.hidden = false;
       botonPromo.focus();
     }
 
+    usuario.addEventListener("input", event => {
+      if (event.isComposing) return;
+      const texto = usuario.value;
+      const mayusculas = texto.toUpperCase();
+      if (texto === mayusculas) return;
+      const inicio = texto.slice(0, usuario.selectionStart).toUpperCase().length;
+      const fin = texto.slice(0, usuario.selectionEnd).toUpperCase().length;
+      usuario.value = mayusculas;
+      usuario.setSelectionRange(inicio, fin);
+    });
+
     formulario.addEventListener("submit", async event => {
       event.preventDefault();
-      const nombreIngresado = usuario.value.trim();
+      const nombreIngresado = usuario.value.trim().toUpperCase();
       const claveIngresada = contrasena.value;
       ingresar.disabled = true;
       estado.textContent = "Verificando…";
+      textoLoader.textContent = estado.textContent;
       loader.hidden = false;
 
       try {
-        const respuesta = await fetch("/api/sesion", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ usuario: nombreIngresado, clave: claveIngresada })
-        });
-        if (respuesta.status === 401) {
+        const respuesta = await promoApi.ingresar(nombreIngresado, claveIngresada);
+        if (respuesta.error === "invalid_credentials") {
           estado.textContent = "Usuario o contraseña incorrectos.";
           contrasena.select();
           return;
         }
-        if (respuesta.status === 429) {
+        if (respuesta.error === "too_many_attempts") {
           estado.textContent = "Demasiados intentos. Esperá un momento antes de volver a intentar.";
           return;
         }
-        if (!respuesta.ok) throw new Error("No se pudo iniciar sesión");
-        mostrarMenu();
+        if (["not_configured", "invalid_record"].includes(respuesta.error)) {
+          estado.textContent = "El inicio de sesión todavía no está configurado en Google Apps Script.";
+          return;
+        }
+        if (!respuesta.token) throw new Error("No se pudo iniciar sesión");
+        await mostrarMenu();
       } catch {
         estado.textContent = "No se pudo iniciar sesión. Volvé a intentarlo.";
       } finally {
@@ -203,25 +257,24 @@
     });
 
     function mostrarLogin() {
+      contenidoMenu.classList.add("en-login");
+      resumenMenu.hidden = true;
       botonPromo.classList.add("hidden");
       pieMenu.hidden = true;
       seccionLogin.classList.remove("hidden");
     }
 
     cerrarSesion.addEventListener("click", async () => {
-      const respuesta = await fetch("/api/sesion", { method: "DELETE" }).catch(() => null);
-      if (respuesta?.ok) {
-        mostrarLogin();
-        usuario.focus();
-      } else {
-        alert("No se pudo cerrar sesión. Volvé a intentarlo.");
-      }
+      const confirmada = await promoApi.salir().catch(() => false);
+      mostrarLogin();
+      usuario.focus();
+      if (!confirmada) estado.textContent = "Se cerró la sesión en este navegador, pero Google no confirmó la salida.";
     });
 
     window.addEventListener("pageshow", async () => {
-      const respuesta = await fetch("/api/sesion").catch(() => null);
+      const respuesta = await promoApi.verificar().catch(() => null);
       if (respuesta?.ok) mostrarMenu();
-      else if (respuesta?.status === 401) mostrarLogin();
+      else if (respuesta?.error === "authentication_required") mostrarLogin();
     });
 
   </script>

@@ -1,5 +1,5 @@
 const promoApi = (() => {
-  const destino = "https://script.google.com/macros/s/AKfycbx1Y0OtPf4hqwctwTW0MDFCkS40tpckOWu6vyZBNtzxVpAoX4gonFHx38LFaq03JwjJ/exec";
+  const destino = "https://script.google.com/macros/s/AKfycbyx9HLCDQbNaNLhOi2nN-0pGWg1puowkPwzFCPZJA0Z9Xv93cbyV6GpgS384NWZ-eqM/exec";
   const claveSesion = "caminantes.promo.sesion";
   const formatoCantidad = new Intl.NumberFormat("es-AR");
 
@@ -32,8 +32,7 @@ const promoApi = (() => {
     verificar: () => enviar("sesion"),
     contexto: () => enviar("contexto"),
     contarLotes: () => enviar("contar_lotes"),
-    contarPromocionesExitosas: () => enviar("contar_promociones_exitosas"),
-    formatearCantidad(respuesta) {
+    formatearCantidadLotes(respuesta) {
       const cantidad = respuesta?.cantidad;
       return Number.isSafeInteger(cantidad) && cantidad >= 0 ? formatoCantidad.format(cantidad) : "No disponible";
     },

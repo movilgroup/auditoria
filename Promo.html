@@ -217,7 +217,7 @@
       loader.hidden = false;
       const respuesta = await promoApi.contarLotes().catch(() => null);
       if (revision !== revisionContador) return;
-      cantidadLotes.textContent = promoApi.formatearCantidad(respuesta);
+      cantidadLotes.textContent = promoApi.formatearCantidadLotes(respuesta);
       loader.hidden = true;
     }
 

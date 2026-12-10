@@ -6,7 +6,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 const produccion = process.env.NODE_ENV === 'production';
 const puerto = Number(process.env.PORT ?? process.env.PROMOS_PORT ?? 5518);
 const destino = process.env.PROMOS_SCRIPT_URL ??
-  'https://script.google.com/macros/s/AKfycbyx9HLCDQbNaNLhOi2nN-0pGWg1puowkPwzFCPZJA0Z9Xv93cbyV6GpgS384NWZ-eqM/exec';
+  'https://script.google.com/macros/s/AKfycbx1Y0OtPf4hqwctwTW0MDFCkS40tpckOWu6vyZBNtzxVpAoX4gonFHx38LFaq03JwjJ/exec';
 const origen = new URL(process.env.PROMOS_ORIGIN ?? `http://127.0.0.1:${puerto}`).origin;
 const destinoValido = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(destino);
 if (produccion && (!origen.startsWith('https://') || !process.env.PROMOS_CUENTAS_JSON || !destinoValido)) {

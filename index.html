@@ -41,7 +41,8 @@
     .contenido-menu.en-login { margin: auto; width: min(100%, 360px); }
     #resumen-menu { margin-bottom: 16px; }
     .nombre-usuario { margin: 0 0 4px; color: #ff6876; font-size: 18px; }
-    .contador-lotes { margin: 0; color: #ddd; font-size: 14px; }
+    .contador-menu { margin: 0; color: #ddd; font-size: 14px; }
+    .contador-exitosas { color: #80e69a; }
 
     .btn {
       display: grid;
@@ -151,7 +152,8 @@
 
       <div id="resumen-menu" hidden>
         <h1 id="nombre-usuario" class="nombre-usuario" hidden></h1>
-        <p class="contador-lotes" role="status">Cantidad de Lotes registrados: <strong id="cantidad-lotes">…</strong></p>
+        <p class="contador-menu" role="status">Cantidad de Lotes registrados: <strong id="cantidad-lotes">…</strong></p>
+        <p class="contador-menu contador-exitosas" role="status">Cantidad Promociones Exitosas: <strong id="cantidad-promociones-exitosas">…</strong></p>
       </div>
       <a id="btn-promo" class="btn btn-claro hidden" href="Promo.html">Promoción</a>
     </main>
@@ -182,17 +184,19 @@
     const resumenMenu = document.getElementById("resumen-menu");
     const nombreUsuario = document.getElementById("nombre-usuario");
     const cantidadLotes = document.getElementById("cantidad-lotes");
+    const cantidadPromocionesExitosas = document.getElementById("cantidad-promociones-exitosas");
 
     async function mostrarMenu() {
       pieMenu.hidden = true;
-      textoLoader.textContent = "Cargando lotes…";
+      textoLoader.textContent = "Cargando resumen…";
       loader.hidden = false;
-      const [perfil, lotes] = await Promise.all([
+      const [perfil, lotes, promociones] = await Promise.all([
         promoApi.contexto().catch(() => null),
-        promoApi.contarLotes().catch(() => null)
+        promoApi.contarLotes().catch(() => null),
+        promoApi.contarPromocionesExitosas().catch(() => null)
       ]);
       loader.hidden = true;
-      if (perfil?.error === "authentication_required" || lotes?.error === "authentication_required") {
+      if ([perfil, lotes, promociones].some(respuesta => respuesta?.error === "authentication_required")) {
         mostrarLogin();
         estado.textContent = "La sesión venció. Volvé a iniciar sesión.";
         return;
@@ -204,7 +208,8 @@
       seccionLogin.classList.add("hidden");
       nombreUsuario.textContent = perfil?.vendedor ?? "";
       nombreUsuario.hidden = !nombreUsuario.textContent;
-      cantidadLotes.textContent = promoApi.formatearCantidadLotes(lotes);
+      cantidadLotes.textContent = promoApi.formatearCantidad(lotes);
+      cantidadPromocionesExitosas.textContent = promoApi.formatearCantidad(promociones);
       resumenMenu.hidden = false;
       botonPromo.classList.remove("hidden");
       pieMenu.hidden = false;

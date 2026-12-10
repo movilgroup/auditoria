@@ -31,6 +31,9 @@ function doPost(evento) {
     const { vendedor, supervisor } = sesion;
     if (accion === 'contexto') return responder({ vendedor, supervisor, psr: buscarPSR(propiedades, vendedor) });
     if (accion === 'contar_lotes') return responder({ cantidad: contarLotes(vendedor) });
+    if (accion === 'contar_promociones_exitosas') {
+      return responder({ cantidad: contarPromocionesExitosas(vendedor) });
+    }
     if (accion === 'consultar_lote') {
       if (!loteValido(lote)) return responder({ error: 'invalid_lot' });
       const hoja = SpreadsheetApp.openById(PLANILLA_PROMOS).getSheetByName(PESTANA_PROMOS);
@@ -98,6 +101,23 @@ function contarLotes(vendedor) {
   let cantidad = 0;
   for (const [nombre, , , , lote] of registros) {
     if (lote.trim() && normalizarNombre(nombre) === nombreVendedor) cantidad++;
+  }
+  return cantidad;
+}
+
+function contarPromocionesExitosas(vendedor) {
+  const hoja = SpreadsheetApp.openById(PLANILLA_PROMOS).getSheetByName(PESTANA_PROMOS);
+  const ultimaFila = hoja.getLastRow();
+  const registros = hoja.getRange(1, 2, ultimaFila, 15).getDisplayValues(); // Vendedor (B) a resultado (P).
+  const [encabezados, ...filas] = registros;
+  if (normalizarNombre(encabezados[14]) !== '¿cumplio cargando la promo?') {
+    throw new Error('No se encontró el resultado de la promoción en la columna P');
+  }
+
+  const nombreVendedor = normalizarNombre(vendedor);
+  let cantidad = 0;
+  for (const fila of filas) {
+    if (normalizarNombre(fila[0]) === nombreVendedor && normalizarNombre(fila[14]) === 'si') cantidad++;
   }
   return cantidad;
 }

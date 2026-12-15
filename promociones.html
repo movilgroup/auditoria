@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Promociones</title>
+  <link rel="icon" href="logo_movil.png" type="image/png">
+  <style>
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #000, #1a1a1a);
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    main {
+      box-sizing: border-box;
+      width: min(100%, 540px);
+      min-height: 100vh;
+      margin: auto;
+      padding: 24px 16px;
+      background: #111;
+    }
+
+    .logo {
+      display: block;
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 12px;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #b82424;
+      font-size: 22px;
+      text-align: center;
+    }
+
+    .cuadro {
+      overflow: hidden;
+      border: 1px solid #444;
+      border-radius: 12px;
+      background: #1e1e1e;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    tr > :not(:first-child) {
+      border-left: 1px solid #444;
+    }
+
+    thead {
+      background: #2c2c2c;
+      font-size: 13px;
+    }
+
+    tr > :first-child {
+      width: 44%;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    tbody th, tbody td {
+      border-top: 1px solid #444;
+    }
+
+    tbody th {
+      font-weight: normal;
+      font-size: 13px;
+    }
+
+    td {
+      font-variant-numeric: tabular-nums;
+    }
+
+    #estado {
+      margin: 0;
+      padding: 12px;
+      color: #ddd;
+      text-align: center;
+    }
+
+    .detalle-supervisor {
+      margin-top: 20px;
+    }
+
+    .detalle-supervisor label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    .detalle-supervisor select {
+      box-sizing: border-box;
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 12px;
+      border: 1px solid #555;
+      border-radius: 10px;
+      background: #222;
+      color: #fff;
+      color-scheme: dark;
+      font: inherit;
+    }
+
+    .detalle-supervisor select.seleccionado,
+    #resumen tr.seleccionado {
+      background-color: #b82424;
+      color: #fff;
+    }
+
+    #resumen tr.seleccionado th {
+      font-weight: bold;
+    }
+
+    nav {
+      margin-top: 16px;
+    }
+
+    .btn-menu {
+      width: 100%;
+      padding: 12px 20px;
+      border: 1px solid #555;
+      border-radius: 10px;
+      background: #333;
+      color: #ccc;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .btn-menu:hover {
+      background: #444;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="logo" src="logo_claro-removebg-preview.png" alt="Claro">
+    <h1 id="titulo">Promociones</h1>
+
+    <div class="cuadro">
+      <table aria-labelledby="titulo">
+        <thead>
+          <tr>
+            <th scope="col">Supervisor</th>
+            <th scope="col">Lotes asignados</th>
+            <th scope="col">Promociones Exitosas</th>
+          </tr>
+        </thead>
+        <tbody id="resumen"></tbody>
+      </table>
+      <p id="estado" role="status">Cargando promociones…</p>
+    </div>
+
+    <section class="detalle-supervisor" id="detalle-supervisor" hidden>
+      <label for="supervisor">Seleccionar supervisor</label>
+      <select id="supervisor">
+        <option value="">Elegí un supervisor</option>
+      </select>
+      <div class="cuadro" id="cuadro-vendedores" hidden>
+        <table aria-label="Promociones por vendedor">
+          <thead>
+            <tr>
+              <th scope="col">Vendedor</th>
+              <th scope="col">Lotes asignados</th>
+              <th scope="col">Promociones Exitosas</th>
+            </tr>
+          </thead>
+          <tbody id="vendedores"></tbody>
+        </table>
+      </div>
+      <p id="estado-vendedores" role="status" hidden>No hay vendedores registrados para este supervisor.</p>
+    </section>
+
+    <nav aria-label="Navegación de promociones">
+      <button class="btn-menu" type="button" onclick="window.location.href='index.html'">Menú</button>
+    </nav>
+  </main>
+
+  <script>
+    const estado = document.getElementById("estado");
+    const resumen = document.getElementById("resumen");
+    const selector = document.getElementById("supervisor");
+    const cuadroVendedores = document.getElementById("cuadro-vendedores");
+    const vendedores = document.getElementById("vendedores");
+    const estadoVendedores = document.getElementById("estado-vendedores");
+    const formatoCantidad = new Intl.NumberFormat("es-AR");
+
+    function sumarLote({ asignados, exitosos }, lote, cumplio) {
+      if (!lote) return;
+      asignados.add(lote);
+      if (cumplio === "si" || cumplio === "sí") exitosos.add(lote);
+    }
+
+    function ordenarPorNombre(grupo) {
+      return [...grupo].sort(([a], [b]) => a.localeCompare(b, "es"));
+    }
+
+    function mostrarFilas(tabla, filas) {
+      const mejorResultado = filas.reduce(
+        (maximo, [, { exitosos }]) => Math.max(maximo, exitosos.size), 0
+      );
+      tabla.replaceChildren();
+      for (const [persona, { asignados, exitosos }] of filas) {
+        const fila = tabla.insertRow();
+        const nombre = document.createElement("th");
+        nombre.scope = "row";
+        nombre.textContent = persona;
+        fila.appendChild(nombre);
+        fila.insertCell().textContent = formatoCantidad.format(asignados.size);
+        const totalExitosos = fila.insertCell();
+        totalExitosos.textContent = formatoCantidad.format(exitosos.size);
+        if (mejorResultado > 0 && exitosos.size === mejorResultado) {
+          const copa = document.createElement("span");
+          copa.textContent = " 🏆";
+          copa.setAttribute("role", "img");
+          copa.setAttribute("aria-label", "Mayor cantidad de promociones exitosas");
+          totalExitosos.appendChild(copa);
+        }
+      }
+    }
+
+    async function cargarPromociones() {
+      const consulta = new URL("https://docs.google.com/spreadsheets/d/14-2Ckyvn9vVv-NCQzeSb7as-j33Ttk2CfpbgQUHZWh0/gviz/tq");
+      consulta.search = new URLSearchParams({
+        gid: "0",
+        headers: "1",
+        tq: "select C,B,F,P where C is not null"
+      });
+
+      try {
+        const respuesta = await fetch(consulta, { cache: "no-store" });
+        if (!respuesta.ok) throw new Error(`Google Sheets: HTTP ${respuesta.status}`);
+
+        // Google Visualization entrega el JSON dentro de setResponse(...).
+        const contenido = (await respuesta.text()).match(/setResponse\(([\s\S]+)\);?\s*$/);
+        const datos = JSON.parse(contenido?.[1] ?? "null");
+        if (datos?.status !== "ok" || !Array.isArray(datos.table?.rows)) {
+          throw new Error("La respuesta no contiene los datos de Seguimiento.");
+        }
+
+        const supervisores = new Map();
+        for (const { c: celdas } of datos.table.rows) {
+          const supervisor = String(celdas[0]?.v ?? "").trim();
+          const vendedor = String(celdas[1]?.v ?? "").trim();
+          const lote = String(celdas[2]?.v ?? "").trim().toUpperCase();
+          const cumplio = String(celdas[3]?.v ?? "").trim().toLowerCase();
+          if (!supervisor || (!vendedor && !lote)) continue;
+
+          if (!supervisores.has(supervisor)) {
+            supervisores.set(supervisor, {
+              asignados: new Set(), exitosos: new Set(), vendedores: new Map()
+            });
+          }
+          const grupo = supervisores.get(supervisor);
+          sumarLote(grupo, lote, cumplio);
+          if (!vendedor) continue;
+
+          if (!grupo.vendedores.has(vendedor)) {
+            grupo.vendedores.set(vendedor, { asignados: new Set(), exitosos: new Set() });
+          }
+          sumarLote(grupo.vendedores.get(vendedor), lote, cumplio);
+        }
+
+        const filas = ordenarPorNombre(supervisores);
+        mostrarFilas(resumen, filas);
+        for (const [supervisor] of filas) {
+          selector.add(new Option(supervisor, supervisor));
+        }
+        selector.addEventListener("change", () => {
+          const nombreSupervisor = selector.value;
+          const grupo = supervisores.get(nombreSupervisor);
+          selector.classList.toggle("seleccionado", Boolean(grupo));
+          for (const fila of resumen.rows) {
+            fila.classList.toggle("seleccionado", fila.cells[0].textContent === nombreSupervisor);
+          }
+          const filasVendedores = grupo ? ordenarPorNombre(grupo.vendedores) : [];
+          mostrarFilas(vendedores, filasVendedores);
+          cuadroVendedores.hidden = filasVendedores.length === 0;
+          estadoVendedores.hidden = !grupo || filasVendedores.length > 0;
+        });
+        document.getElementById("detalle-supervisor").hidden = filas.length === 0;
+
+        estado.textContent = filas.length ? "" : "Todavía no hay lotes asignados.";
+        estado.hidden = filas.length > 0;
+      } catch (error) {
+        estado.textContent = "No se pudo cargar el resumen. Recargá la página para volver a intentar.";
+        console.error("Error cargando promociones:", error);
+      }
+    }
+
+    cargarPromociones();
+  </script>
+</body>
+</html>

@@ -63,7 +63,9 @@
       transition: all 0.3s ease;
     }
 
-    .btn-lotes {
+    .accesos-directos {
+      display: flex;
+      flex-direction: column;
       width: 50%;
       align-self: center;
     }
@@ -171,7 +173,10 @@
       <div id="supervisores"></div>
     </div>
 
-    <button id="btn-lotes" class="btn btn-claro btn-lotes" onclick="window.location.href='Lotes.html'">Lotes</button>
+    <div id="accesos-directos" class="accesos-directos">
+      <button id="btn-lotes" class="btn btn-claro" onclick="window.location.href='Lotes.html'">Lotes</button>
+      <a class="btn btn-claro" href="promociones.html">Promociones</a>
+    </div>
 
     <!-- CATEGORÍAS -->
     <div id="seccion-categorias" class="hidden">
@@ -198,7 +203,7 @@
     const seccionSup = document.getElementById("seccion-supervisores");
     const seccionCat = document.getElementById("seccion-categorias");
     const nombreSup = document.getElementById("nombreSupervisor");
-    const botonLotes = document.getElementById("btn-lotes");
+    const accesosDirectos = document.getElementById("accesos-directos");
 
     fetch("supervisor-caminante.json")
       .then(res => res.json())
@@ -214,7 +219,7 @@
             nombreSup.textContent = nombre;
 
             seccionSup.classList.add("hidden");
-            botonLotes.classList.add("hidden");
+            accesosDirectos.classList.add("hidden");
             seccionCat.classList.remove("hidden");
             seccionCat.classList.add("fade-in");
           };
@@ -249,7 +254,7 @@
     function volver() {
       seccionCat.classList.add("hidden");
       seccionSup.classList.remove("hidden");
-      botonLotes.classList.remove("hidden");
+      accesosDirectos.classList.remove("hidden");
     }
   </script>
 

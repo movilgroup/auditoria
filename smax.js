@@ -83,6 +83,7 @@ function limpiarSmax() {
 function restablecerHistorialSmax() {
   historialSmax = [];
   filtroNumeroSmax.value = "";
+  filtroNumeroSmax.classList.remove("filtro-smax-activo");
   completarSelectSmax(filtroAnioSmax, [], "Todos");
   completarSelectSmax(filtroMesSmax, [], "Todos");
   filtroEstadoSmax.value = "";
@@ -171,6 +172,7 @@ function actualizarMesesSmax() {
 
 function mostrarHistorialSmax() {
   const numero = filtroNumeroSmax.value.trim().toUpperCase();
+  filtroNumeroSmax.classList.toggle("filtro-smax-activo", Boolean(numero));
   const reclamos = historialSmax.filter(registro =>
     (!filtroAnioSmax.value || registro.anio === filtroAnioSmax.value)
     && (!filtroMesSmax.value || registro.mes === filtroMesSmax.value)

@@ -1,4 +1,5 @@
-#loader {
+#loader,
+.loader-pantalla {
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -9,7 +10,8 @@
   transition: opacity .4s ease;
 }
 
-#loader[hidden] { display: none; }
+#loader[hidden],
+.loader-pantalla[hidden] { display: none; }
 
 .logo-loader {
   position: relative;

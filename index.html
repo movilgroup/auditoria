@@ -10,7 +10,7 @@
   <link rel="icon" href="https://i.postimg.cc/0yX4db3M/logo-movil.png">
 
   <meta name="theme-color" content="#000000">
-  <link rel="stylesheet" href="loader-auditoria.css">
+  <link rel="stylesheet" href="loader-auditoria.css?v=smax-historial">
 
   <style>
     body {
@@ -132,7 +132,8 @@
       border-color: #b82424;
       color: #fff;
     }
-    #formulario-smax select option { background: #222; color: #fff; }
+    #formulario-smax select option,
+    .filtros-smax select option { background: #222; color: #fff; }
     #dialogo-smax {
       box-sizing: border-box;
       width: min(34rem, calc(100% - 24px));
@@ -167,8 +168,6 @@
       background: #000;
       border-radius: 10px;
     }
-    #loader-historial-smax { margin-bottom: 12px; }
-    #loader-historial-smax .logo-loader { width: 92px; height: 92px; }
     #loader-guardado-smax { position: fixed; inset: 0; z-index: 1; }
     #menu-smax { display: inline-block; margin-top: 24px; }
     #borrar-smax { background: #1565c0; }
@@ -176,8 +175,14 @@
     .cabecera-smax { justify-content: space-between; align-items: center; text-align: left; }
     .cabecera-smax h2 { margin: 0; font-size: 16px; }
     #cantidad-smax { display: block; margin-top: 4px; font-size: 26px; font-weight: bold; }
-    .filtros-smax label { display: grid; gap: 5px; }
+    .filtros-smax label { display: grid; gap: 5px; text-align: center; }
     .filtros-smax :is(input, select) { box-sizing: border-box; min-height: 44px; padding: 8px; }
+    .filtros-smax select:enabled:has(option:checked:not([value=""])),
+    .filtros-smax input:enabled.filtro-smax-activo {
+      background: #b82424;
+      border-color: #b82424;
+      color: #fff;
+    }
     #filtro-numero-smax { width: min(12rem, 100%); }
     #nuevo-smax { display: grid; width: 44px; height: 44px; padding: 0; place-items: center; }
     #nuevo-smax svg { width: 22px; height: 22px; }
@@ -197,21 +202,21 @@
     #estado-smax:empty, #estado-formulario-smax:empty { display: none; }
     #ultimos-smax { margin: 20px 0; text-align: left; }
     .tabla-smax { overflow-x: auto; border: 1px solid #555; border-radius: 10px; }
-    .tabla-smax table { width: 100%; min-width: 49rem; border-collapse: collapse; font-size: 14px; }
-    .tabla-smax th, .tabla-smax td { padding: 10px 12px; vertical-align: middle; text-align: left; }
+    .tabla-smax table { width: 100%; min-width: 42rem; border-collapse: collapse; font-size: 12px; }
+    .tabla-smax th, .tabla-smax td { padding: 6px 8px; vertical-align: middle; text-align: left; }
     .tabla-smax th { background: #303030; }
     .tabla-smax td { border-top: 1px solid #555; white-space: pre-wrap; overflow-wrap: anywhere; }
     .estado-reclamo-smax { display: inline-block; padding: 5px 9px; border-radius: 4px; font-weight: bold; white-space: nowrap; }
     .estado-reclamo-smax[data-estado="En proceso"] { background: #ffcf33; color: #111; }
     .estado-reclamo-smax[data-estado="Terminado"] { background: #18723b; color: #fff; }
     .estado-reclamo-smax[data-estado="Sin cierre"] { background: #595959; color: #fff; }
-    .editar-smax { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
-    .editar-smax svg { width: 20px; height: 20px; }
+    .editar-smax { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; }
+    .editar-smax svg { width: 18px; height: 18px; }
 
     [hidden] { display: none !important; }
 
   </style>
-  <link rel="stylesheet" href="auditoria-responsive.css">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=smax-historial">
 </head>
 
 <body>
@@ -332,7 +337,7 @@
       <p id="estado-smax" role="status"></p>
       <section aria-labelledby="titulo-ultimos-smax">
         <h2 id="titulo-ultimos-smax">Historial de reclamos</h2>
-        <div id="loader-historial-smax" class="loader-smax" role="status" aria-label="Cargando historial de reclamos" hidden>
+        <div id="loader-historial-smax" class="loader-pantalla" role="status" aria-label="Cargando historial de reclamos" hidden>
           <div class="logo-loader">
             <img src="logo_claro-removebg-preview.png" class="logo-base" alt="">
             <img src="logo_claro-removebg-preview.png" class="logo-fill" alt="">
@@ -349,8 +354,8 @@
                 <th scope="col">SMAX</th>
                 <th scope="col">Tipo de reclamo</th>
                 <th scope="col">Estado</th>
-                <th scope="col">Fecha de cierre</th>
-                <th scope="col">Editar</th>
+                <th scope="col">Cierre</th>
+                <th scope="col" aria-label="Acciones"></th>
               </tr>
             </thead>
             <tbody id="lista-smax"></tbody>
@@ -388,7 +393,7 @@
 
   <script src="agenda-config.js"></script>
   <script src="auditoria-sesion.js"></script>
-  <script src="smax.js"></script>
+  <script src="smax.js?v=smax-filtros"></script>
   <script>
     const ingreso = document.getElementById("ingreso");
     const inicio = document.getElementById("inicio");

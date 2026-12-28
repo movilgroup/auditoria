@@ -54,8 +54,20 @@
   .container-box:has(#reclamos-smax:not([hidden])) {
     width: 100%;
     min-height: 100vh;
+    max-width: none;
     margin: 0;
+    padding-inline: 0;
     border: 0;
+    border-radius: 0;
+  }
+
+  .container-box:has(#reclamos-smax:not([hidden])) #cabecera-menu,
+  #reclamos-smax :is(.cabecera-smax, #estado-smax, #titulo-ultimos-smax, #sin-reclamos-smax) {
+    margin-inline: 16px;
+  }
+
+  #reclamos-smax .tabla-smax {
+    border-inline: 0;
     border-radius: 0;
   }
 

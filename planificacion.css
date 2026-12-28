@@ -1,0 +1,340 @@
+body {
+  margin: 0;
+  background: linear-gradient(180deg, #000, #1a1a1a);
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+
+main {
+  box-sizing: border-box;
+  width: min(100%, 540px);
+  min-height: 100vh;
+  margin: auto;
+  padding: 24px 16px;
+  background: #111;
+}
+
+.logo {
+  display: block;
+  width: 118px;
+  margin: 0 auto 12px;
+}
+
+h1 {
+  margin: 0 0 20px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #b82424;
+  font-size: 22px;
+  text-align: center;
+}
+
+.controles,
+.campo {
+  display: grid;
+  gap: 12px;
+}
+
+.campo {
+  gap: 8px;
+}
+
+.btn {
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #d32f2f;
+  color: #fff;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #b82424;
+}
+
+.btn:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.btn-menu {
+  border: 1px solid #555;
+  background: #333;
+}
+
+.btn-menu:hover {
+  background: #444;
+}
+
+.formulario-agenda input:not([type="checkbox"]),
+.formulario-agenda select,
+.formulario-agenda textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #555;
+  border-radius: 10px;
+  background: #222;
+  color: #fff;
+  color-scheme: dark;
+  font: inherit;
+}
+
+.formulario-agenda .selector-fecha > input:valid,
+.formulario-agenda select:enabled:required:valid {
+  border-color: #b82424;
+  background-color: #b82424;
+  color: #fff;
+}
+
+.selector-fecha {
+  position: relative;
+}
+
+.formulario-agenda .selector-fecha > input {
+  padding-right: 48px;
+}
+
+.calendario-fecha {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  width: 44px;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.calendario-fecha:focus-within {
+  outline: 2px solid #ff8888;
+  outline-offset: 2px;
+}
+
+.formulario-agenda .calendario-fecha input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.calendario-fecha input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.detalle-agenda {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #555;
+  border-radius: 10px;
+}
+
+.detalle-agenda[hidden] {
+  display: none;
+}
+
+.opciones-agenda {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.opcion-agenda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #555;
+  border-radius: 10px;
+  background: #222;
+  cursor: pointer;
+}
+
+.opcion-agenda:has(:checked) {
+  border-color: #b82424;
+  background: #b82424;
+  color: #fff;
+}
+
+#carga-exitosa {
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, .3);
+  border-radius: 16px;
+  background: #166534;
+  color: #fff;
+  font-size: 14px;
+  text-align: center;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .45);
+}
+
+#carga-exitosa::backdrop {
+  background: rgba(0, 0, 0, .75);
+  backdrop-filter: blur(3px);
+}
+
+#carga-exitosa h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+#carga-exitosa button {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, .6);
+  border-radius: 8px;
+  background: #14532d;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+#carga-exitosa button:hover {
+  background: #11602f;
+}
+
+.ayuda-agenda,
+#estado-vendedores {
+  margin: 0;
+  color: #ccc;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#estado-vendedores:empty {
+  display: none;
+}
+
+#estado-consulta:empty {
+  display: none;
+}
+
+.filtro-consulta[hidden] {
+  display: none;
+}
+
+.acciones-consulta {
+  display: grid;
+  gap: 8px;
+}
+
+.acciones-historial {
+  display: none;
+}
+
+.acciones-historial:has(button:not([hidden])) {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-icono-agenda:not([hidden]) {
+  display: inline-grid;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0;
+  place-items: center;
+}
+
+.btn-icono-agenda svg {
+  width: 20px;
+  height: 20px;
+}
+
+#descargar-agenda {
+  border-color: #3e805a;
+  background: #142f21;
+  color: #86efac;
+}
+
+#descargar-agenda:hover:not(:disabled) {
+  background: #1c4530;
+}
+
+#observacion-agenda {
+  box-sizing: border-box;
+  width: min(32rem, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid #555;
+  border-radius: 12px;
+  background: #111;
+  color: #fff;
+}
+
+#observacion-agenda::backdrop {
+  background: rgba(0, 0, 0, .75);
+}
+
+#titulo-observacion {
+  margin: 0;
+  font-size: 18px;
+}
+
+#texto-observacion {
+  min-height: 2.5rem;
+  padding: 12px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  background: #222;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#fecha-reagendar-observacion.con-fecha {
+  color: #ff6565;
+  font-weight: bold;
+}
+
+#estado-filtros {
+  margin: 0;
+  color: #ccc;
+  font-size: 14px;
+}
+
+.tabla-consulta {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid #555;
+  border-radius: 10px;
+}
+
+.tabla-consulta table {
+  width: 100%;
+  min-width: 48rem;
+  border-collapse: collapse;
+  background: #1e1e1e;
+  font-size: 14px;
+}
+
+.tabla-consulta th,
+.tabla-consulta td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabla-consulta th {
+  background: #303030;
+}
+
+.tabla-consulta td {
+  border-top: 1px solid #444;
+  overflow-wrap: anywhere;
+}
+
+.tabla-consulta :is(th, td):first-child {
+  white-space: nowrap;
+}

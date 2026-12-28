@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Promociones</title>
   <link rel="icon" href="logo_movil.png" type="image/png">
+  <link rel="stylesheet" href="loader-auditoria.css">
   <style>
     body {
       margin: 0;
@@ -24,8 +25,8 @@
 
     .logo {
       display: block;
-      width: 120px;
-      height: 120px;
+      width: 118px;
+      height: 118px;
       margin: 0 auto 12px;
     }
 
@@ -104,7 +105,7 @@
     .detalle-supervisor select {
       box-sizing: border-box;
       width: 100%;
-      margin-bottom: 12px;
+      min-width: 0;
       padding: 12px;
       border: 1px solid #555;
       border-radius: 10px;
@@ -112,6 +113,39 @@
       color: #fff;
       color-scheme: dark;
       font: inherit;
+    }
+
+    .filtros-promociones {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .filtro-vendedor {
+      display: flex;
+      gap: 8px;
+    }
+
+    #descargar-promociones {
+      display: grid;
+      flex: 0 0 44px;
+      place-items: center;
+      border: 1px solid #3e805a;
+      border-radius: 10px;
+      background: #142f21;
+      color: #86efac;
+      cursor: pointer;
+    }
+
+    #descargar-promociones:hover:not(:disabled) { background: #1c4530; }
+    #descargar-promociones:disabled { opacity: .55; cursor: default; }
+    #descargar-promociones svg { width: 20px; height: 20px; }
+
+    @media (min-width: 48rem) {
+      .filtros-promociones {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: end;
+      }
     }
 
     .detalle-supervisor select.seleccionado,
@@ -143,8 +177,15 @@
       background: #444;
     }
   </style>
+  <link rel="stylesheet" href="auditoria-responsive.css">
 </head>
-<body>
+<body class="pagina-promociones">
+  <div id="loader" role="status" aria-label="Cargando promociones">
+    <div class="logo-loader">
+      <img src="logo_claro-removebg-preview.png" class="logo-base" alt="">
+      <img src="logo_claro-removebg-preview.png" class="logo-fill" alt="">
+    </div>
+  </div>
   <main>
     <img class="logo" src="logo_claro-removebg-preview.png" alt="Claro">
     <h1 id="titulo">Promociones</h1>
@@ -160,14 +201,32 @@
         </thead>
         <tbody id="resumen"></tbody>
       </table>
-      <p id="estado" role="status">Cargando promociones…</p>
+      <p id="estado" role="status" hidden></p>
     </div>
 
     <section class="detalle-supervisor" id="detalle-supervisor" hidden>
-      <label for="supervisor">Seleccionar supervisor</label>
-      <select id="supervisor">
-        <option value="">Elegí un supervisor</option>
-      </select>
+      <div class="filtros-promociones">
+        <div>
+          <label for="supervisor">Seleccionar supervisor</label>
+          <select id="supervisor">
+            <option value="">Elegí un supervisor</option>
+          </select>
+        </div>
+        <div>
+          <label for="vendedor-promociones">Seleccionar vendedor</label>
+          <div class="filtro-vendedor">
+            <select id="vendedor-promociones" disabled>
+              <option value="">Todos los vendedores</option>
+            </select>
+            <button id="descargar-promociones" type="button" aria-label="Descargar Excel de promociones" title="Descargar Excel de promociones" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <p id="estado-descarga-promociones" role="status" hidden></p>
       <div class="cuadro" id="cuadro-vendedores" hidden>
         <table aria-label="Promociones por vendedor">
           <thead>
@@ -188,10 +247,16 @@
     </nav>
   </main>
 
+  <script src="agenda-config.js"></script>
+  <script src="auditoria-sesion.js"></script>
   <script>
+    const loader = document.getElementById("loader");
     const estado = document.getElementById("estado");
     const resumen = document.getElementById("resumen");
     const selector = document.getElementById("supervisor");
+    const selectorVendedor = document.getElementById("vendedor-promociones");
+    const botonDescarga = document.getElementById("descargar-promociones");
+    const estadoDescarga = document.getElementById("estado-descarga-promociones");
     const cuadroVendedores = document.getElementById("cuadro-vendedores");
     const vendedores = document.getElementById("vendedores");
     const estadoVendedores = document.getElementById("estado-vendedores");
@@ -236,11 +301,18 @@
       consulta.search = new URLSearchParams({
         gid: "0",
         headers: "1",
-        tq: "select C,B,F,P where C is not null"
+        tq: "select C,B,F,P,A,E,J,H where C is not null"
       });
 
       try {
-        const respuesta = await fetch(consulta, { cache: "no-store" });
+        const { perfil, error } = await sesionAuditoria.consultar();
+        if (["sesion", "permisos"].includes(error)) {
+          window.location.replace("index.html");
+          return;
+        }
+        if (!perfil) throw new Error("No se pudo verificar la sesión");
+        const esSupervisor = perfil.rol === "supervisor";
+        const respuesta = await fetch(consulta, { cache: "no-store", signal: AbortSignal.timeout(20000) });
         if (!respuesta.ok) throw new Error(`Google Sheets: HTTP ${respuesta.status}`);
 
         // Google Visualization entrega el JSON dentro de setResponse(...).
@@ -253,10 +325,11 @@
         const supervisores = new Map();
         for (const { c: celdas } of datos.table.rows) {
           const supervisor = String(celdas[0]?.v ?? "").trim();
+          if (!supervisor || (esSupervisor && !sesionAuditoria.coincideSupervisor(perfil.auditoria, supervisor))) continue;
           const vendedor = String(celdas[1]?.v ?? "").trim();
           const lote = String(celdas[2]?.v ?? "").trim().toUpperCase();
           const cumplio = String(celdas[3]?.v ?? "").trim().toLowerCase();
-          if (!supervisor || (!vendedor && !lote)) continue;
+          if (!vendedor && !lote) continue;
 
           if (!supervisores.has(supervisor)) {
             supervisores.set(supervisor, {
@@ -268,9 +341,13 @@
           if (!vendedor) continue;
 
           if (!grupo.vendedores.has(vendedor)) {
-            grupo.vendedores.set(vendedor, { asignados: new Set(), exitosos: new Set() });
+            grupo.vendedores.set(vendedor, { asignados: new Set(), exitosos: new Set(), registros: [] });
           }
-          sumarLote(grupo.vendedores.get(vendedor), lote, cumplio);
+          const detalleVendedor = grupo.vendedores.get(vendedor);
+          sumarLote(detalleVendedor, lote, cumplio);
+          const textoCelda = indice => String(celdas[indice]?.f ?? celdas[indice]?.v ?? "");
+          detalleVendedor.registros.push([textoCelda(4), supervisor, vendedor, textoCelda(5),
+            textoCelda(6), lote, textoCelda(7), textoCelda(3)]);
         }
 
         const filas = ordenarPorNombre(supervisores);
@@ -278,25 +355,76 @@
         for (const [supervisor] of filas) {
           selector.add(new Option(supervisor, supervisor));
         }
-        selector.addEventListener("change", () => {
+        let exportando = false;
+
+        function mostrarDetalleVendedor() {
+          const grupo = supervisores.get(selector.value);
+          const nombreVendedor = selectorVendedor.value;
+          const filasVendedores = grupo ? ordenarPorNombre(grupo.vendedores)
+            .filter(([nombre]) => !nombreVendedor || nombre === nombreVendedor) : [];
+          selectorVendedor.classList.toggle("seleccionado", Boolean(nombreVendedor));
+          mostrarFilas(vendedores, filasVendedores);
+          cuadroVendedores.hidden = filasVendedores.length === 0;
+          estadoVendedores.hidden = !grupo || filasVendedores.length > 0;
+          botonDescarga.disabled = exportando || !nombreVendedor || filasVendedores.length === 0;
+          estadoDescarga.hidden = true;
+        }
+
+        function mostrarDetalleSupervisor() {
           const nombreSupervisor = selector.value;
           const grupo = supervisores.get(nombreSupervisor);
           selector.classList.toggle("seleccionado", Boolean(grupo));
           for (const fila of resumen.rows) {
             fila.classList.toggle("seleccionado", fila.cells[0].textContent === nombreSupervisor);
           }
-          const filasVendedores = grupo ? ordenarPorNombre(grupo.vendedores) : [];
-          mostrarFilas(vendedores, filasVendedores);
-          cuadroVendedores.hidden = filasVendedores.length === 0;
-          estadoVendedores.hidden = !grupo || filasVendedores.length > 0;
+          const nombres = grupo ? ordenarPorNombre(grupo.vendedores).map(([nombre]) => nombre) : [];
+          selectorVendedor.replaceChildren(new Option("Todos los vendedores", ""),
+            ...nombres.map(nombre => new Option(nombre, nombre)));
+          selectorVendedor.disabled = nombres.length === 0;
+          mostrarDetalleVendedor();
+        }
+
+        selector.addEventListener("change", mostrarDetalleSupervisor);
+        selectorVendedor.addEventListener("change", mostrarDetalleVendedor);
+        botonDescarga.addEventListener("click", async () => {
+          const detalle = supervisores.get(selector.value)?.vendedores.get(selectorVendedor.value);
+          if (exportando || !detalle?.registros.length) return;
+          exportando = true;
+          botonDescarga.disabled = true;
+          estadoDescarga.hidden = true;
+          try {
+            const { descargarExcel } = await import("./exportar-excel.js");
+            await descargarExcel({
+              encabezados: ["Fecha", "Supervisor", "Vendedor", "Código PSR", "Nombre PSR", "Lote", "Promoción", "Cumplió"],
+              filas: detalle.registros,
+              anchos: [16, 30, 30, 16, 32, 14, 32, 14],
+              nombreHoja: "Promociones",
+              archivo: "promociones.xlsx"
+            });
+          } catch {
+            estadoDescarga.textContent = "No se pudo descargar el Excel. Volvé a intentar.";
+            estadoDescarga.hidden = false;
+          } finally {
+            exportando = false;
+            botonDescarga.disabled = !selectorVendedor.value;
+          }
         });
         document.getElementById("detalle-supervisor").hidden = filas.length === 0;
+        if (esSupervisor && filas.length === 1) {
+          selector.value = filas[0][0];
+          mostrarDetalleSupervisor();
+        }
 
-        estado.textContent = filas.length ? "" : "Todavía no hay lotes asignados.";
+        estado.textContent = filas.length ? "" : esSupervisor
+          ? "No hay promociones registradas para tu supervisión."
+          : "Todavía no hay lotes asignados.";
         estado.hidden = filas.length > 0;
       } catch (error) {
         estado.textContent = "No se pudo cargar el resumen. Recargá la página para volver a intentar.";
+        estado.hidden = false;
         console.error("Error cargando promociones:", error);
+      } finally {
+        loader.hidden = true;
       }
     }
 

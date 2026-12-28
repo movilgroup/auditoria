@@ -1,0 +1,156 @@
+/* Las pantallas conservan su disposición móvil y se amplían según el contenido. */
+.box {
+  box-sizing: border-box;
+}
+
+.box .col-flex,
+.opcion-agenda {
+  min-width: 0;
+}
+
+@media (min-width: 48rem) {
+  .container-box,
+  .box,
+  .container-app,
+  .pagina-agenda main,
+  .pagina-lotes main,
+  .pagina-promociones main {
+    box-sizing: border-box;
+    width: min(calc(100% - 48px), var(--ancho-escritorio));
+    min-height: calc(100vh - 48px);
+    max-width: none;
+    margin: 24px auto;
+    padding: 28px clamp(24px, 4vw, 48px);
+    border: 1px solid #333;
+    border-radius: 16px;
+  }
+
+  .container-box,
+  .pagina-agenda {
+    --ancho-escritorio: 68rem;
+  }
+
+  .pagina-lotes,
+  .pagina-promociones {
+    --ancho-escritorio: 72rem;
+  }
+
+  .box,
+  .container-app {
+    --ancho-escritorio: 55rem;
+  }
+
+  .container-box,
+  .pagina-lotes main {
+    justify-content: flex-start;
+  }
+
+  .container-box:has(#ingreso:not([hidden])) {
+    --ancho-escritorio: 30rem;
+    min-height: auto;
+    margin-block: max(24px, 8vh);
+  }
+
+  #inicio .opciones,
+  #categorias {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #elegir-supervisor {
+    max-width: 28rem;
+    margin: 0 auto 20px;
+    text-align: left;
+  }
+
+  #categorias > .btn-menu {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+
+  .pagina-lotes #lista-lotes th,
+  .pagina-lotes #lista-lotes td,
+  .pagina-promociones th,
+  .pagina-promociones td {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+
+  .pagina-promociones .detalle-supervisor select {
+    max-width: 28rem;
+  }
+
+  .pagina-agenda nav.controles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pagina-agenda #consulta-agenda {
+    grid-template-columns: minmax(0, 20rem) auto;
+    align-items: end;
+  }
+
+  .pagina-agenda #consulta-agenda:has(.filtro-consulta:not([hidden]) #vendedor-consulta) {
+    grid-template-columns: minmax(0, 20rem) minmax(0, 24rem) auto;
+  }
+
+  .pagina-agenda #consulta-agenda:has(.filtro-consulta:not([hidden]) #supervisor-consulta) {
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.15fr)) auto;
+  }
+
+  #consulta-agenda > :is(#estado-consulta, #estado-filtros, .tabla-consulta, .btn-menu) {
+    grid-column: 1 / -1;
+  }
+
+  #consulta-agenda > .btn-menu,
+  .acciones-consulta > #buscar {
+    justify-self: start;
+    min-width: 8rem;
+  }
+
+  .formulario-agenda-agendar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px;
+  }
+
+  .formulario-agenda-agendar > :not(.fecha-asignacion, .equipo-asignacion) {
+    grid-column: 1 / -1;
+  }
+
+  .formulario-agenda-agendar:has(#prospecto:not([hidden])):has(#tarea:not([hidden])) > :is(#prospecto, #tarea) {
+    grid-column: auto;
+  }
+
+  .formulario-agenda-agendar > :is(#guardar-agenda, .btn-menu) {
+    justify-self: start;
+    min-width: 8rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .acciones-consulta {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  #inicio .opciones,
+  #categorias,
+  .pagina-agenda nav.controles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pagina-promociones main:has(#detalle-supervisor:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    column-gap: 24px;
+  }
+
+  .pagina-promociones main > :is(.logo, h1, nav) {
+    grid-column: 1 / -1;
+  }
+
+  .pagina-promociones .detalle-supervisor {
+    margin-top: 0;
+  }
+}

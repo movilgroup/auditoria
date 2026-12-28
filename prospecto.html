@@ -3,11 +3,7 @@
 <head>
   <meta charset="UTF-8">
 
-  <meta name="viewport"
-        content="width=device-width,
-                 initial-scale=1.0,
-                 maximum-scale=1.0,
-                 user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>Prospecto</title>
 
@@ -106,8 +102,8 @@
 
     .logo-loader{
       position:relative;
-      width:140px;
-      height:140px;
+      width:138px;
+      height:138px;
     }
 
     .logo-base{
@@ -161,6 +157,7 @@
     }
 
   </style>
+  <link rel="stylesheet" href="auditoria-responsive.css">
 </head>
 
 <body>
@@ -310,6 +307,8 @@
 
 </div>
 
+<script src="agenda-config.js"></script>
+<script src="auditoria-sesion.js"></script>
 <script>
 
 /* ===== URLS ===== */
@@ -369,28 +368,14 @@ function ocultarLoader(){
 
 mostrarLoader();
 
-fetch(API_CAMINANTES)
+const caminantesProspectos = sesionAuditoria.caminantesCategoria(supervisor, API_CAMINANTES);
 
-.then(r => r.json())
-
-.then(data => {
+caminantesProspectos.then(caminantes => {
 
   caminanteSelect.innerHTML =
   `<option value="">Seleccione</option>`;
 
-  if(data[supervisor]){
-
-    data[supervisor].forEach(caminante => {
-
-      caminanteSelect.innerHTML += `
-        <option value="${caminante}">
-          ${caminante}
-        </option>
-      `;
-
-    });
-
-  }
+  for (const caminante of caminantes) caminanteSelect.add(new Option(caminante, caminante));
 
 })
 
@@ -414,14 +399,12 @@ fetch(API_CAMINANTES)
 
 /* ===== CARGAR JSON ===== */
 
-fetch(JSON_PSR)
-
-.then(r => r.json())
-
-.then(data => {
-
-  psrData = data;
-
+caminantesProspectos.then(async caminantes => {
+  const respuesta = await fetch(JSON_PSR);
+  if (!respuesta.ok) throw new Error("No se pudieron cargar los PSR");
+  const normalizar = sesionAuditoria.normalizarNombre;
+  const equipo = new Set(caminantes.map(normalizar));
+  psrData = (await respuesta.json()).filter(registro => equipo.has(normalizar(registro.Caminante)));
 })
 
 .catch(err => {
@@ -459,7 +442,7 @@ caminanteSelect.addEventListener("change", () => {
     ...new Set(
 
       psrData
-      .filter(i => i.Caminante === caminante)
+      .filter(i => sesionAuditoria.normalizarNombre(i.Caminante) === sesionAuditoria.normalizarNombre(caminante))
       .map(i => i.Zona)
 
     )

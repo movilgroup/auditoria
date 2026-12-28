@@ -1,0 +1,215 @@
+function iniciarListadoPlanificacion(perfil) {
+  const formulario = document.getElementById("consulta-agenda");
+  const loader = document.getElementById("loader");
+  const fecha = document.getElementById("fecha-consulta");
+  const calendario = document.getElementById("calendario-consulta");
+  const buscar = document.getElementById("buscar");
+  const verTodasFechas = document.getElementById("ver-todas-fechas");
+  const descargar = document.getElementById("descargar-agenda");
+  const estado = document.getElementById("estado-consulta");
+  const tabla = document.getElementById("tabla-consulta");
+  const resultados = document.getElementById("resultados-consulta");
+  const dialogoObservacion = document.getElementById("observacion-agenda");
+  const textoObservacion = document.getElementById("texto-observacion");
+  const fechaReagendar = document.getElementById("fecha-reagendar-observacion");
+  const plantillaObservacion = document.getElementById("boton-observacion");
+  const supervisor = document.getElementById("supervisor-consulta");
+  const vendedor = document.getElementById("vendedor-consulta");
+  const estadoFiltros = document.getElementById("estado-filtros");
+  const esAdmin = perfil?.rol === "gerencia";
+  const esSupervisor = perfil?.rol === "supervisor";
+  const puedeExportar = esAdmin || esSupervisor;
+  const etiquetasCumplimiento = new Map([
+    ["sí", "Cumplió"],
+    ["si", "Cumplió"],
+    ["no", "No cumplió"]
+  ]);
+  let equipos = [];
+  let filtrosListos = false;
+
+  function cargarOpciones(selector, nombres) {
+    const anterior = selector.value;
+    const opciones = [...new Set(nombres)].sort(new Intl.Collator("es-AR").compare);
+    selector.replaceChildren(new Option("Todos", ""), ...opciones.map(nombre => new Option(nombre, nombre)));
+    if (opciones.includes(anterior)) selector.value = anterior;
+  }
+
+  function actualizarVendedores() {
+    const disponibles = equipos.filter(equipo => !supervisor.value || equipo.supervisor === supervisor.value);
+    cargarOpciones(vendedor, disponibles.map(equipo => equipo.vendedor));
+  }
+
+  async function cargarFiltros() {
+    supervisor.parentElement.hidden = !esAdmin;
+    vendedor.parentElement.hidden = false;
+    try {
+      const resultado = await sesionAuditoria.consultar(esAdmin ? "filtrosAgenda" : "equipo");
+      if (resultado.error === "sesion") {
+        window.location.replace("index.html");
+        return;
+      }
+      const opciones = esAdmin ? resultado.equipos : resultado.caminantes;
+      if (!Array.isArray(opciones)) {
+        estadoFiltros.textContent = esAdmin && resultado.error === "datos"
+          ? "Publicá la versión actualizada del Apps Script para usar los filtros."
+          : "No se pudieron cargar los filtros.";
+        estadoFiltros.hidden = false;
+        return;
+      }
+      if (esAdmin) {
+        equipos = opciones;
+        cargarOpciones(supervisor, equipos.map(equipo => equipo.supervisor));
+        actualizarVendedores();
+      } else {
+        cargarOpciones(vendedor, opciones);
+      }
+      filtrosListos = true;
+      supervisor.disabled = !esAdmin || fecha.disabled;
+      vendedor.disabled = fecha.disabled;
+    } catch {
+      estadoFiltros.textContent = "No se pudieron cargar los filtros.";
+      estadoFiltros.hidden = false;
+    }
+  }
+
+  function validarFecha() {
+    const texto = fecha.value.trim();
+    const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto);
+    calendario.value = partes ? `${partes[3]}-${partes[2]}-${partes[1]}` : "";
+    fecha.setCustomValidity(fecha.value && !calendario.value ? "Ingresá una fecha válida en formato dd/mm/aaaa." : "");
+  }
+
+  function limpiarResultados() {
+    tabla.hidden = true;
+    resultados.replaceChildren();
+    estado.textContent = "";
+  }
+
+  fecha.addEventListener("input", () => {
+    validarFecha();
+    limpiarResultados();
+  });
+  calendario.addEventListener("change", () => {
+    fecha.value = calendario.value.split("-").reverse().join("/");
+    validarFecha();
+    limpiarResultados();
+  });
+  supervisor.addEventListener("change", () => {
+    actualizarVendedores();
+    limpiarResultados();
+  });
+  vendedor.addEventListener("change", limpiarResultados);
+
+  formulario.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (buscar.disabled) return;
+    const exportar = puedeExportar && event.submitter === descargar;
+    const verHistorial = esAdmin && (event.submitter === verTodasFechas || (exportar && !fecha.value.trim()));
+    if (verHistorial) fecha.value = "";
+    validarFecha();
+    if (!verHistorial && (!formulario.reportValidity() || !calendario.value)) return;
+
+    const seleccion = calendario.value;
+    const filtros = filtrosListos ? { supervisor: supervisor.value, vendedor: vendedor.value } : {};
+    const filtrosRemotos = esAdmin ? filtros : {};
+    limpiarResultados();
+    loader.hidden = false;
+    buscar.disabled = true;
+    verTodasFechas.disabled = true;
+    descargar.disabled = true;
+    fecha.disabled = true;
+    calendario.disabled = true;
+    supervisor.disabled = vendedor.disabled = true;
+    try {
+      const { registros, error } = await sesionAuditoria.consultar("consultaAgenda", { fecha: seleccion, ...filtrosRemotos });
+      if (["sesion", "permisos"].includes(error)) {
+        window.location.replace("index.html");
+        return;
+      }
+      if (!Array.isArray(registros)) {
+        estado.textContent = "No se pudo consultar la planificación.";
+        return;
+      }
+      // El servicio ya limita la consulta del supervisor a su equipo.
+      const coincidencias = esSupervisor && filtros.vendedor
+        ? registros.filter(registro => sesionAuditoria.normalizarNombre(registro.vendedor)
+          === sesionAuditoria.normalizarNombre(filtros.vendedor))
+        : registros;
+      if (!coincidencias.length) {
+        estado.textContent = filtros.supervisor || filtros.vendedor
+          ? (verHistorial ? "No hay registros con los filtros seleccionados."
+            : "No hay registros para esta fecha con los filtros seleccionados.")
+          : (verHistorial ? "No hay registros de planificación." : "No hay registros para esta fecha.");
+        if (esAdmin && !verHistorial) estado.textContent += " Podés consultar todas las fechas.";
+        return;
+      }
+      const datosCompletos = Object.hasOwn(coincidencias[0], "observacion");
+      const filasExcel = [];
+      const filasTabla = document.createDocumentFragment();
+      for (const registro of coincidencias) {
+        const fila = document.createElement("tr");
+        const fechaVisible = (registro.fecha || seleccion).split("-").reverse().join("/");
+        const cumplimiento = String(registro.estado ?? "").trim().toLowerCase();
+        const estadoVisible = etiquetasCumplimiento.get(cumplimiento) ?? "Sin indicar";
+        const valores = [fechaVisible, registro.vendedor, registro.codigoPsr, registro.nombrePsr,
+          registro.acciones ?? registro.detalle, estadoVisible].map(valor => String(valor ?? ""));
+        for (const valor of valores) {
+          const celda = document.createElement("td");
+          celda.textContent = valor || "—";
+          fila.append(celda);
+        }
+        const observacion = String(registro.observacion ?? "");
+        const celdaObservacion = document.createElement("td");
+        const boton = plantillaObservacion.content.firstElementChild.cloneNode(true);
+        boton.addEventListener("click", () => {
+          textoObservacion.textContent = observacion.trim() ? observacion : "Sin observación.";
+          fechaReagendar.textContent = registro.fechaReagendar
+            ? registro.fechaReagendar.split("-").reverse().join("/")
+            : (registro.fechaReagendar === undefined ? "No disponible" : "Sin fecha de reprogramación");
+          fechaReagendar.classList.toggle("con-fecha", Boolean(registro.fechaReagendar));
+          dialogoObservacion.showModal();
+        });
+        if (datosCompletos) celdaObservacion.append(boton);
+        else celdaObservacion.textContent = "—";
+        fila.append(celdaObservacion);
+        filasTabla.append(fila);
+        if (exportar) filasExcel.push([...valores, observacion]);
+      }
+      resultados.append(filasTabla);
+      tabla.hidden = false;
+      if (!datosCompletos) {
+        estado.textContent = "Actualizá el Apps Script para ver los datos completos y exportar a Excel.";
+      } else if (exportar) {
+        const encabezados = [...tabla.querySelectorAll("th")].map(columna => columna.textContent);
+        try {
+          const { descargarExcel } = await import("./exportar-excel.js");
+          await descargarExcel({
+            encabezados, filas: filasExcel, anchos: [14, 30, 15, 32, 42, 18, 48],
+            nombreHoja: "Planificación", archivo: `planificacion-${seleccion || "todas-las-fechas"}.xlsx`
+          });
+        } catch {
+          estado.textContent = "No se pudo descargar el Excel. Volvé a intentar.";
+        }
+      }
+    } catch {
+      estado.textContent = "No se pudo consultar la planificación.";
+    } finally {
+      loader.hidden = true;
+      buscar.disabled = false;
+      verTodasFechas.disabled = !esAdmin;
+      descargar.disabled = !puedeExportar;
+      fecha.disabled = false;
+      calendario.disabled = false;
+      supervisor.disabled = !esAdmin || !filtrosListos;
+      vendedor.disabled = !filtrosListos;
+    }
+  });
+
+  buscar.disabled = !sesionAuditoria.configurada;
+  verTodasFechas.hidden = !esAdmin;
+  verTodasFechas.disabled = !esAdmin || buscar.disabled;
+  descargar.hidden = !puedeExportar;
+  descargar.disabled = !puedeExportar || buscar.disabled;
+  if (buscar.disabled) estado.textContent = "El servicio de agenda no está configurado.";
+  if ((esAdmin || esSupervisor) && !buscar.disabled) void cargarFiltros();
+}

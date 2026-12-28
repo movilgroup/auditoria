@@ -12,11 +12,12 @@
 <!-- 🔎 BUSCADOR PSR -->
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">
 
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
+<link rel="stylesheet" href="auditoria-campos.css">
 <style>
 
 html, body {
@@ -29,7 +30,7 @@ body {
   font-family: Arial;
   margin: 0;
   padding: 0;
-  width: 100vw;
+  width: 100%;
   min-height: 100vh;
   overflow-x: hidden;
 }
@@ -147,8 +148,8 @@ input, select, textarea, button {
 
 .loader-box {
   position: relative;
-  width: 140px;
-  height: 140px;
+  width: 138px;
+  height: 138px;
 }
 
 .loader-base {
@@ -196,6 +197,7 @@ input, select, textarea, button {
 }
 
 </style>
+<link rel="stylesheet" href="auditoria-responsive.css">
 </head>
 
 <body>
@@ -412,6 +414,8 @@ input, select, textarea, button {
 <!-- 🔎 BUSCADOR -->
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 
+<script src="agenda-config.js"></script>
+<script src="auditoria-sesion.js"></script>
 <script>
 
 const URL =  "https://script.google.com/macros/s/AKfycbzrpl4-oltEAYw7544gLHEiczksBoMcEIQXBVwT7KPoD1ImlNVATkR8SKvRubyN1uTJwg/exec";
@@ -488,7 +492,7 @@ function cargarOpcionesPSR(zona = ""){
   tomPSR.addOptions(disponibles.map(p => ({value: textoPSR(p), text: textoPSR(p)})));
   if(disponibles.length){
     tomPSR.enable();
-    estadoPSR.textContent = `${disponibles.length} PSR disponibles. Busque por código o nombre, o filtre por zona.`;
+    estadoPSR.textContent = "";
   } else {
     tomPSR.disable();
     estadoPSR.textContent = caminanteSelect.value
@@ -524,14 +528,13 @@ async function cargarDatosAcompanamiento(){
       placeholder: "Buscar por código o nombre de PSR...",
       maxOptions: 500
     });
-    const [caminantes, psr] = await Promise.all([API_CAMINANTES, JSON_PSR].map(async url => {
-      const respuesta = await fetch(url);
-      if(!respuesta.ok) throw new Error(`No se pudo cargar ${url}`);
-      return respuesta.json();
-    }));
+    const lista = await sesionAuditoria.caminantesCategoria(supervisor, API_CAMINANTES);
+    const respuesta = await fetch(JSON_PSR);
+    if(!respuesta.ok) throw new Error("No se pudo cargar el padrón de PSR");
+    const psr = await respuesta.json();
     if(!Array.isArray(psr)) throw new Error("El listado de PSR no es válido");
-    datosPSR = psr;
-    const lista = caminantes[supervisor] || [];
+    const equipo = new Set(lista.map(sesionAuditoria.normalizarNombre));
+    datosPSR = psr.filter(registro => equipo.has(sesionAuditoria.normalizarNombre(registro.Caminante)));
     lista.forEach(c => caminanteSelect.add(new Option(c, c)));
     caminanteSelect.disabled = lista.length === 0;
     estadoPSR.textContent = lista.length

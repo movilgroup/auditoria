@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#000000">
+  <title>Agendar</title>
+  <link rel="icon" href="logo_movil.png" type="image/png">
+  <link rel="stylesheet" href="planificacion.css">
+  <link rel="stylesheet" href="loader-auditoria.css">
+  <link rel="stylesheet" href="auditoria-responsive.css">
+</head>
+<body class="pagina-agenda">
+  <div id="loader" role="status" aria-label="Cargando caminantes y PSR">
+    <div class="logo-loader">
+      <img src="logo_claro-removebg-preview.png" class="logo-base" alt="">
+      <img src="logo_claro-removebg-preview.png" class="logo-fill" alt="">
+    </div>
+  </div>
+  <main>
+    <img class="logo" src="logo_claro-removebg-preview.png" alt="Claro">
+    <h1>Agendar</h1>
+    <form class="controles formulario-agenda formulario-agenda-agendar" method="post" autocomplete="off">
+      <div class="campo fecha-asignacion">
+        <label for="fecha-agenda">Fecha</label>
+        <div class="selector-fecha">
+          <input id="fecha-agenda" type="text" placeholder="dd/mm/aaaa" maxlength="10" required>
+          <label class="calendario-fecha">
+            <span aria-hidden="true">📅</span>
+            <input id="calendario-agenda" name="fecha" type="date" aria-label="Elegir fecha en el calendario">
+          </label>
+        </div>
+      </div>
+      <div class="controles equipo-asignacion">
+        <div class="campo filtro-consulta" hidden>
+          <label for="supervisor-agenda">Supervisor</label>
+          <select id="supervisor-agenda" aria-describedby="estado-supervisores" disabled>
+            <option value="">Todos los supervisores</option>
+          </select>
+          <p class="ayuda-agenda" id="estado-supervisores" role="status" hidden></p>
+        </div>
+        <div class="campo">
+          <label for="vendedor">Seleccionar vendedor</label>
+          <select id="vendedor" name="vendedor" aria-describedby="estado-vendedores" required disabled>
+            <option value="">Seleccioná un vendedor</option>
+          </select>
+          <p id="estado-vendedores" role="status">Cargando vendedores…</p>
+        </div>
+      </div>
+      <fieldset id="tipos-agenda" class="detalle-agenda opciones-agenda">
+        <legend>Tipo de registro</legend>
+        <label class="opcion-agenda"><input type="checkbox" name="tipo" value="prospecto"> Prospecto</label>
+        <label class="opcion-agenda"><input type="checkbox" name="tipo" value="tarea"> Tarea</label>
+      </fieldset>
+      <fieldset id="prospecto" class="controles detalle-agenda" hidden disabled>
+        <legend>Prospecto</legend>
+        <div class="campo">
+          <label for="nombre">Nombre y apellido</label>
+          <input id="nombre" name="nombre" maxlength="200" required>
+        </div>
+        <div class="campo">
+          <label for="fantasia">Nombre de fantasía</label>
+          <input id="fantasia" name="fantasia" maxlength="200">
+        </div>
+        <div class="campo">
+          <label for="domicilio">Domicilio</label>
+          <input id="domicilio" name="domicilio" maxlength="200">
+        </div>
+        <div class="campo">
+          <label for="telefono">Teléfono</label>
+          <input id="telefono" name="telefono" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="200">
+        </div>
+        <div class="campo">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" maxlength="200">
+        </div>
+      </fieldset>
+      <fieldset id="tarea" class="controles detalle-agenda" hidden disabled>
+        <legend>Tarea</legend>
+        <div class="campo">
+          <label for="zona">Zona</label>
+          <select id="zona" required disabled>
+            <option value="">Seleccioná una zona</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="psr">PSR</label>
+          <select id="psr" name="psr" required disabled>
+            <option value="">Seleccioná un PSR</option>
+          </select>
+        </div>
+        <fieldset id="items-agenda" class="detalle-agenda opciones-agenda">
+          <legend>Ítems a trabajar</legend>
+          <label class="opcion-agenda"><input type="checkbox" name="items" value="ICB"> ICB</label>
+          <label class="opcion-agenda"><input type="checkbox" name="items" value="VCF"> VCF</label>
+          <label class="opcion-agenda"><input type="checkbox" name="items" value="Compra"> Compra</label>
+          <label class="opcion-agenda"><input type="checkbox" name="items" value="Claro Pay"> Claro Pay</label>
+          <label class="opcion-agenda"><input type="checkbox" name="items" value="Referidos"> Referidos</label>
+          <label class="opcion-agenda"><input type="checkbox" name="items" value="Inactivo"> Inactivo</label>
+        </fieldset>
+      </fieldset>
+      <div class="campo">
+        <label for="observaciones">Observaciones</label>
+        <textarea id="observaciones" name="observaciones" maxlength="500" rows="3"></textarea>
+      </div>
+      <button id="guardar-agenda" class="btn" type="submit" aria-describedby="estado-agenda" disabled>Asignar a la agenda</button>
+      <p class="ayuda-agenda" id="estado-agenda" role="status"></p>
+      <a class="btn btn-menu" href="planificacion.html">Volver</a>
+    </form>
+  </main>
+  <dialog id="carga-exitosa" aria-labelledby="titulo-exito">
+    <h2 id="titulo-exito">Carga exitosa</h2>
+    <form method="dialog"><button type="submit" autofocus>Aceptar</button></form>
+  </dialog>
+  <script src="agenda-config.js"></script>
+  <script src="auditoria-sesion.js"></script>
+  <script>
+    const fechaAgenda = document.getElementById("fecha-agenda");
+    const calendarioAgenda = document.getElementById("calendario-agenda");
+    const supervisor = document.getElementById("supervisor-agenda");
+    const estadoSupervisores = document.getElementById("estado-supervisores");
+    const vendedor = document.getElementById("vendedor");
+    const estadoVendedores = document.getElementById("estado-vendedores");
+    const guardarAgenda = document.getElementById("guardar-agenda");
+    const estadoAgenda = document.getElementById("estado-agenda");
+    const loader = document.getElementById("loader");
+    const formAgenda = guardarAgenda.form;
+    const tiposAgenda = document.getElementById("tipos-agenda");
+    const opcionesTipo = [...tiposAgenda.querySelectorAll("input")];
+    const itemsAgenda = document.getElementById("items-agenda");
+    const opcionesItem = [...itemsAgenda.querySelectorAll("input")];
+    const cargaExitosa = document.getElementById("carga-exitosa");
+    const pantallaAgenda = formAgenda.closest("main");
+    const zona = document.getElementById("zona");
+    const psr = document.getElementById("psr");
+    const psrPorVendedor = new Map();
+    const vendedoresPorSupervisor = new Map();
+    const solicitudes = new Map();
+    let guardando = false;
+    let habilitados = new Set();
+    let motivoGuardado = "";
+    let errorPsr = "";
+    const ordenarNombres = new Intl.Collator("es-AR").compare;
+    const fechaArgentina = new Intl.DateTimeFormat("en", {
+      timeZone: "America/Argentina/Buenos_Aires",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    });
+
+    function actualizarFechaMinima() {
+      const { year, month, day } = Object.fromEntries(
+        fechaArgentina.formatToParts(new Date()).map(({ type, value }) => [type, value])
+      );
+      calendarioAgenda.min = `${year}-${month}-${day}`;
+    }
+
+    function validarFechaAgenda() {
+      actualizarFechaMinima();
+      const texto = fechaAgenda.value.trim();
+      const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto);
+      const iso = partes ? `${partes[3]}-${partes[2]}-${partes[1]}` : "";
+      calendarioAgenda.value = iso;
+      let error = "";
+      if (texto && !calendarioAgenda.value) {
+        error = "Ingresá una fecha válida en formato dd/mm/aaaa.";
+      } else if (calendarioAgenda.validity.rangeUnderflow) {
+        error = "La fecha no puede ser anterior a hoy.";
+      }
+      fechaAgenda.setCustomValidity(error);
+    }
+
+    actualizarFechaMinima();
+    fechaAgenda.addEventListener("input", validarFechaAgenda);
+    calendarioAgenda.addEventListener("focus", actualizarFechaMinima);
+    calendarioAgenda.addEventListener("change", () => {
+      fechaAgenda.value = calendarioAgenda.value.split("-").reverse().join("/");
+      validarFechaAgenda();
+    });
+    formAgenda.addEventListener("submit", async event => {
+      event.preventDefault();
+      validarFechaAgenda();
+      if (guardando || guardarAgenda.disabled || !formAgenda.reportValidity()) return;
+      const datos = new FormData(formAgenda);
+      const registros = datos.getAll("tipo").map(tipo => {
+        const campos = tipo === "tarea" ? ["psr"]
+          : ["nombre", "fantasia", "domicilio", "telefono", "email"];
+        const registro = { tipo };
+        for (const campo of ["fecha", "vendedor", "observaciones", ...campos]) {
+          registro[campo] = datos.get(campo);
+        }
+        if (tipo === "tarea") {
+          const items = datos.getAll("items");
+          if (items.length === 1) registro.item = items[0];
+          else registro.items = items;
+        }
+        const clave = JSON.stringify(registro);
+        if (!solicitudes.has(clave)) solicitudes.set(clave, crypto.randomUUID());
+        return { ...registro, id: solicitudes.get(clave) };
+      });
+
+      guardando = true;
+      guardarAgenda.disabled = true;
+      estadoAgenda.textContent = "";
+      pantallaAgenda.inert = true;
+      loader.setAttribute("aria-label", "Guardando asignaciones");
+      loader.hidden = false;
+      let resultado;
+      try {
+        resultado = await sesionAuditoria.consultar("asignarAgenda", { registros });
+      } catch {
+        resultado = { error: "servicio" };
+      } finally {
+        loader.hidden = true;
+        pantallaAgenda.inert = false;
+        guardando = false;
+      }
+      resultado ??= { error: "servicio" };
+      if (resultado.ok === true) {
+        solicitudes.clear();
+        formAgenda.reset();
+        validarFechaAgenda();
+        actualizarTipos();
+        validarItems();
+        actualizarVendedores();
+        cargaExitosa.showModal();
+      } else {
+        actualizarAsignacion();
+        const errores = {
+          datos: "Actualizá el Apps Script de Auditoría para guardar desde esta pantalla.",
+          sesion: "Tu sesión venció. Volvé a ingresar en Auditoría.",
+          permisos: "Tu usuario no tiene permiso para asignar registros."
+        };
+        estadoAgenda.textContent = resultado.mensaje || errores[resultado.error]
+          || "No se pudo confirmar el guardado. Reintentá con los mismos datos para evitar duplicados.";
+        guardarAgenda.focus();
+      }
+    });
+    cargaExitosa.addEventListener("close", () => fechaAgenda.focus());
+
+    function actualizarTipos() {
+      opcionesTipo[0].setCustomValidity(opcionesTipo.some(opcion => opcion.checked)
+        ? "" : "Seleccioná al menos un tipo de registro.");
+      for (const opcion of opcionesTipo) {
+        const campos = document.getElementById(opcion.value);
+        campos.hidden = !opcion.checked;
+        campos.disabled = campos.hidden;
+      }
+    }
+
+    actualizarTipos();
+    tiposAgenda.addEventListener("change", () => {
+      actualizarTipos();
+      actualizarAsignacion();
+    });
+
+    function validarItems() {
+      opcionesItem[0].setCustomValidity(opcionesItem.some(opcion => opcion.checked)
+        ? "" : "Seleccioná al menos un ítem a trabajar.");
+    }
+
+    validarItems();
+    itemsAgenda.addEventListener("change", validarItems);
+
+    function actualizarPsr() {
+      const opciones = psrPorVendedor.get(vendedor.value)?.get(zona.value);
+      psr.replaceChildren(new Option("Seleccioná un PSR", ""));
+      for (const [id, etiqueta] of opciones ?? []) {
+        psr.add(new Option(etiqueta, id));
+      }
+      psr.disabled = !opciones?.size;
+    }
+
+    function actualizarZonas() {
+      const zonas = psrPorVendedor.get(vendedor.value);
+      zona.replaceChildren(new Option("Seleccioná una zona", ""));
+      for (const nombre of [...(zonas?.keys() ?? [])].sort(ordenarNombres)) {
+        zona.add(new Option(nombre, nombre));
+      }
+      zona.disabled = !zonas?.size;
+      actualizarPsr();
+    }
+
+    function actualizarVendedores() {
+      const equipo = vendedoresPorSupervisor.get(supervisor.value);
+      const nombres = [...psrPorVendedor.keys()].filter(nombre =>
+        !equipo || equipo.has(sesionAuditoria.normalizarNombre(nombre))).sort(ordenarNombres);
+      vendedor.replaceChildren(new Option("Seleccioná un vendedor", ""),
+        ...nombres.map(nombre => new Option(nombre, nombre)));
+      vendedor.disabled = !nombres.length;
+      estadoVendedores.textContent = nombres.length ? "" : "No hay vendedores disponibles para esta selección.";
+      actualizarZonas();
+      actualizarAsignacion();
+    }
+
+    function actualizarAsignacion() {
+      const autorizado = habilitados.has(sesionAuditoria.normalizarNombre(vendedor.value));
+      const sinPsr = opcionesTipo.some(opcion => opcion.value === "tarea" && opcion.checked)
+        && !psrPorVendedor.get(vendedor.value)?.size;
+      guardarAgenda.disabled = !autorizado || sinPsr;
+      const motivos = {
+        configuracion: "El Apps Script no tiene lista la configuración de Agenda. La lista de vendedores se cargó desde el padrón local.",
+        servicio: "No se pudo verificar el guardado con el Apps Script. La lista se cargó desde el padrón local; recargá para reintentar.",
+        version: "La versión publicada del Apps Script no incluye a este vendedor. Actualizá la implementación de Auditoría.",
+        padronEquipo: "El Apps Script no pudo leer los equipos de la pestaña Caminantes. La lista local es solo de consulta.",
+        permisos: "El servicio de Agenda no autorizó el guardado."
+      };
+      estadoAgenda.textContent = !vendedor.value ? ""
+        : !autorizado ? (motivos[motivoGuardado] ?? "El servicio de Agenda no autorizó a este vendedor.")
+        : sinPsr ? (errorPsr
+          ? "El Apps Script no pudo cargar el padrón de PSR. Podés agendar un prospecto; para una tarea, recargá e intentá nuevamente."
+          : "Este vendedor no tiene PSR para asignar una tarea.") : "";
+    }
+
+    vendedor.addEventListener("change", () => {
+      actualizarZonas();
+      actualizarAsignacion();
+    });
+    supervisor.addEventListener("change", actualizarVendedores);
+    zona.addEventListener("change", actualizarPsr);
+
+    async function cargarSupervisores() {
+      supervisor.parentElement.hidden = false;
+      const { equipos, error } = await sesionAuditoria.consultar("filtrosAgenda");
+      if (error === "sesion") {
+        window.location.replace("index.html");
+        return;
+      }
+      if (!Array.isArray(equipos) || !equipos.length) {
+        estadoSupervisores.textContent = "No se pudo cargar el filtro de supervisor.";
+        estadoSupervisores.hidden = false;
+        return;
+      }
+      for (const { supervisor: nombre, vendedor: integrante } of equipos) {
+        if (!vendedoresPorSupervisor.has(nombre)) vendedoresPorSupervisor.set(nombre, new Set());
+        vendedoresPorSupervisor.get(nombre).add(sesionAuditoria.normalizarNombre(integrante));
+      }
+      for (const nombre of [...vendedoresPorSupervisor.keys()].sort(ordenarNombres)) {
+        supervisor.add(new Option(nombre, nombre));
+      }
+      supervisor.disabled = false;
+    }
+
+    async function cargarVendedores() {
+      try {
+        if (!sesionAuditoria.configurada) {
+          estadoVendedores.textContent = "";
+          estadoAgenda.textContent = "El servicio de asignación de Auditoría todavía no está configurado.";
+          return;
+        }
+        const resultado = await sesionAuditoria.equipoAgenda();
+        if (["sesion", "permisos"].includes(resultado.error)) {
+          window.location.replace("index.html");
+          return;
+        }
+        if (resultado.perfil?.rol === "backoffice") {
+          window.location.replace("planificacion.html");
+          return;
+        }
+        if (!Array.isArray(resultado.psr) || !Array.isArray(resultado.caminantes)) {
+          throw new Error("No se pudo leer el padrón de caminantes.");
+        }
+        const normalizar = sesionAuditoria.normalizarNombre;
+        motivoGuardado = resultado.motivoGuardado ?? "";
+        errorPsr = resultado.errorPsr ?? "";
+        habilitados = new Set((resultado.habilitados ?? []).map(normalizar));
+        const nombres = new Map(resultado.caminantes.map(nombre => [normalizar(nombre), nombre]));
+        for (const nombre of nombres.values()) psrPorVendedor.set(nombre, new Map());
+        const registros = resultado.psr;
+        for (const registro of registros) {
+          const nombre = nombres.get(normalizar(registro.Caminante));
+          const codigo = String(registro["Codigo PSR"] ?? "").trim();
+          const nombreZona = registro.Zona?.trim();
+          if (!nombre || !codigo || !nombreZona) continue;
+          const zonas = psrPorVendedor.get(nombre);
+          if (!zonas.has(nombreZona)) zonas.set(nombreZona, new Map());
+          zonas.get(nombreZona).set(JSON.stringify([codigo, nombreZona]), `${codigo} — ${registro["Nombre PSR"]}`);
+        }
+        if (!psrPorVendedor.size) {
+          estadoVendedores.textContent = "No hay vendedores disponibles.";
+          return;
+        }
+
+        if (resultado.perfil?.rol === "gerencia") await cargarSupervisores();
+        actualizarVendedores();
+      } catch {
+        estadoVendedores.textContent = "No se pudieron cargar los vendedores. Volvé a cargar la página para reintentar.";
+      } finally {
+        loader.hidden = true;
+      }
+    }
+
+    cargarVendedores();
+  </script>
+</body>
+</html>

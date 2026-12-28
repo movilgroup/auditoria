@@ -1,0 +1,11 @@
+#supervisorInput[readonly],
+#psrSelect + .ts-wrapper.has-items .ts-control {
+  border-color: #b82424 !important;
+  background-color: #b82424 !important;
+  color: #fff !important;
+}
+
+#psrSelect + .ts-wrapper.has-items .ts-control > .item {
+  background-color: transparent !important;
+  color: #fff !important;
+}

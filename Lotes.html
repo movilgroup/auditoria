@@ -30,6 +30,11 @@
       background: #111;
     }
 
+    .logo {
+      width: 118px;
+      margin: 0 auto 12px;
+    }
+
     h1 {
       width: 100%;
       box-sizing: border-box;
@@ -340,7 +345,7 @@
       padding: 16px;
       border: 1px solid rgba(255, 255, 255, 0.3);
       border-radius: 16px;
-      background: #2e7d32;
+      background: #000;
       color: white;
       font-size: 13px;
       line-height: 1.25;
@@ -433,9 +438,11 @@
       background: #e53935;
     }
   </style>
+  <link rel="stylesheet" href="auditoria-responsive.css">
 </head>
-<body>
+<body class="pagina-lotes">
   <main>
+    <img class="logo" src="logo_claro-removebg-preview.png" alt="Claro">
     <h1>Lotes</h1>
     <form class="lote-form" novalidate>
       <input
@@ -459,7 +466,7 @@
         maxlength="4"
         title="Ingresa exactamente 4 números"
         required>
-      <button type="submit" aria-label="Agregar lote" disabled>+</button>
+      <button type="submit" aria-label="Buscar lote" disabled>Buscar</button>
       <button id="abrir-secuencia" type="button" aria-label="Agregar secuencia de lotes" disabled>S</button>
     </form>
     <div id="aviso" role="alert" aria-live="assertive" hidden></div>
@@ -547,6 +554,8 @@
       </div>
     </form>
   </dialog>
+  <script src="agenda-config.js"></script>
+  <script src="auditoria-sesion.js"></script>
   <script>
     const formularioLote = document.querySelector(".lote-form");
     const listaLotes = document.getElementById("lista-lotes");
@@ -804,24 +813,32 @@
       mostrarDetalleLote(registro);
     });
 
-    fetch("productos_vendidos.json", { cache: "no-store" })
-      .then((respuesta) => {
-        if (!respuesta.ok) {
-          throw new Error(`Error HTTP ${respuesta.status}`);
+    sesionAuditoria.alcanceLotes()
+      .then(async ({ perfil, vendedores, error }) => {
+        if (["sesion", "permisos"].includes(error)) {
+          window.location.replace("index.html");
+          return null;
         }
-        return respuesta.json();
+        if (!perfil) throw new Error("No se pudo verificar la sesión");
+        const respuesta = await fetch("productos_vendidos.json", { cache: "no-store" });
+        if (!respuesta.ok) throw new Error(`Error HTTP ${respuesta.status}`);
+        const datos = await respuesta.json();
+        if (!Array.isArray(datos)) throw new Error("El archivo de productos vendidos no contiene una lista");
+        const equipo = new Set(Array.isArray(vendedores) ? vendedores : []);
+        return perfil.rol === "supervisor"
+          ? datos.filter(registro => equipo.has(sesionAuditoria.normalizarNombre(registro.Caminante)))
+          : datos;
       })
       .then((datos) => {
-        if (!Array.isArray(datos)) {
-          throw new Error("El archivo de productos vendidos no contiene una lista");
-        }
+        if (!datos) return;
         lotesDisponibles = datos;
         botonAgregarLote.disabled = false;
         botonAbrirSecuencia.disabled = false;
       })
       .catch((error) => {
         console.error("Error cargando productos vendidos:", error);
-        mostrarAviso("No se pudieron cargar los lotes. Recargue la página.", null);
+        aviso.textContent = "No se pudieron cargar los lotes. Recargá la página para reintentar.";
+        aviso.hidden = false;
       });
   </script>
 </body>

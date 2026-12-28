@@ -4,11 +4,7 @@
 <head>
   <meta charset="UTF-8">
 
-  <meta name="viewport"
-        content="width=device-width,
-        initial-scale=1.0,
-        maximum-scale=1.0,
-        user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>Clausurados</title>
 
@@ -25,6 +21,7 @@
   <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css"
         rel="stylesheet">
 
+  <link rel="stylesheet" href="auditoria-campos.css">
   <style>
 
     body {
@@ -124,8 +121,8 @@
 
     .logo-loader {
       position: relative;
-      width: 140px;
-      height: 140px;
+      width: 138px;
+      height: 138px;
     }
 
     .logo-base {
@@ -183,6 +180,7 @@
     }
 
   </style>
+  <link rel="stylesheet" href="auditoria-responsive.css">
 </head>
 
 <body>
@@ -366,6 +364,8 @@
 <!-- 🔎 BUSCADOR -->
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 
+<script src="agenda-config.js"></script>
+<script src="auditoria-sesion.js"></script>
 <script>
 
 /* ================= URLS ================= */
@@ -473,7 +473,7 @@ function cargarOpcionesPSR(zona = ""){
   tomPSR.addOptions(disponibles.map(p => ({value: String(p["Codigo PSR"]).trim(), text: textoPSR(p)})));
   if(disponibles.length){
     tomPSR.enable();
-    estadoPSR.textContent = `${disponibles.length} PSR disponibles. Busque por código o nombre, o filtre por zona.`;
+    estadoPSR.textContent = "";
   } else {
     tomPSR.disable();
     estadoPSR.textContent = caminanteSelect.value
@@ -509,14 +509,13 @@ async function cargarDatosClausurados(){
       placeholder: "Buscar por código o nombre de PSR...",
       maxOptions: 500
     });
-    const [caminantes, psr] = await Promise.all([API_CAMINANTES, JSON_PSR].map(async url => {
-      const respuesta = await fetch(url);
-      if(!respuesta.ok) throw new Error(`No se pudo cargar ${url}`);
-      return respuesta.json();
-    }));
+    const lista = await sesionAuditoria.caminantesCategoria(supervisor, API_CAMINANTES);
+    const respuesta = await fetch(JSON_PSR);
+    if(!respuesta.ok) throw new Error("No se pudo cargar el padrón de PSR");
+    const psr = await respuesta.json();
     if(!Array.isArray(psr)) throw new Error("El listado de PSR no es válido");
-    datosPSR = psr;
-    const lista = caminantes[supervisor] || [];
+    const equipo = new Set(lista.map(sesionAuditoria.normalizarNombre));
+    datosPSR = psr.filter(registro => equipo.has(sesionAuditoria.normalizarNombre(registro.Caminante)));
     lista.forEach(c => caminanteSelect.add(new Option(c, c)));
     caminanteSelect.disabled = lista.length === 0;
     estadoPSR.textContent = lista.length

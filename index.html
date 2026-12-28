@@ -3,15 +3,14 @@
 <head>
   <meta charset="UTF-8">
 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>Menu Principal MG</title>
 
   <link rel="icon" href="https://i.postimg.cc/0yX4db3M/logo-movil.png">
 
   <meta name="theme-color" content="#000000">
-
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="loader-auditoria.css">
 
   <style>
     body {
@@ -28,7 +27,6 @@
       text-align: center;
       background: #111;
       padding: 20px;
-      padding-bottom: 100px;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
@@ -36,226 +34,485 @@
     }
 
     .logo {
-      width: 140px;
-      margin: 20px auto;
+      width: 138px;
+      margin: 24px auto;
     }
 
-    .header {
-      font-size: 14px;
-      color: #bbb;
-      margin-bottom: 10px;
+    h1 {
+      margin: 0 0 20px;
+      font-size: 24px;
     }
 
-    .selected-name {
-      font-weight: bold;
-      margin-bottom: 15px;
-      color: #ff5252;
+    .opciones,
+    #formulario-ingreso {
+      display: grid;
+      gap: 12px;
     }
 
-    .btn-claro {
-      background-color: #d32f2f;
-      color: white;
-      border: none;
-      width: 100%;
-      margin-bottom: 12px;
+    #formulario-ingreso label { text-align: left; }
+
+    #usuario,
+    #clave,
+    #supervisor-auditoria {
+      border: 1px solid #666;
+      border-radius: 10px;
       padding: 14px;
-      border-radius: 10px;
-      transition: all 0.3s ease;
+      background: #222;
+      color: #fff;
+      font: inherit;
+      color-scheme: dark;
     }
 
-    .accesos-directos {
+    #estado-ingreso {
+      margin: 0;
+      color: #ff9d9d;
+      text-align: left;
+    }
+
+    #estado-ingreso:empty { display: none; }
+
+    #cabecera-menu {
       display: flex;
-      flex-direction: column;
-      width: 50%;
-      align-self: center;
-    }
-
-    .btn-claro:hover {
-      background-color: #ff5252;
-      transform: scale(1.02);
-    }
-
-    .btn-back {
-      background: transparent;
-      border: 1px solid #555;
-      color: #ccc;
-      margin-top: 10px;
-      padding: 12px;
-      border-radius: 10px;
-    }
-
-    .hidden { display: none; }
-
-    /* ===== LOADER ===== */
-
-    #loader {
-      position: fixed;
-      inset: 0;
-      background: black;
-      display: flex;
-      justify-content: center;
       align-items: center;
-      z-index: 9999;
-      transition: opacity .4s ease;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
     }
 
-    .logo-loader {
-      position: relative;
-      width: 180px;
-      height: 180px;
+    #nombre-supervisor {
+      color: #ddd;
+      text-align: left;
     }
 
-    .logo-base {
-      width: 100%;
-      filter: grayscale(100%) brightness(0.5);
+    .btn-menu,
+    .btn-claro {
+      border: 0;
+      border-radius: 10px;
+      padding: 14px;
+      background: #b82424;
+      color: #fff;
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
     }
 
-    .logo-fill {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      clip-path: inset(100% 0 0 0);
-      animation: llenar 2.2s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    .btn-claro:hover { background: #d32f2f; }
+    .btn-claro:disabled { opacity: .55; cursor: default; }
+    .btn-menu { background: #333; }
+    .btn-menu:hover { background: #444; }
+
+    #cerrar-sesion { flex-shrink: 0; }
+
+    #formulario-smax {
+      display: grid;
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 16px;
     }
 
-    /* brillo */
-    .logo-fill::after {
-      content: "";
-      position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent);
-      transform: rotate(25deg);
-      animation: brillo 2.2s ease-in-out forwards;
+    #formulario-smax :is(input, select), .filtros-smax select {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid #666;
+      border-radius: 10px;
+      background: #222;
+      color: white;
+      font: inherit;
+      color-scheme: dark;
     }
 
-    @keyframes llenar {
-      0% { clip-path: inset(100% 0 0 0); }
-      100% { clip-path: inset(0% 0 0 0); }
+    #formulario-smax select:disabled { opacity: .6; }
+    .obligatorio-smax {
+      margin-inline-start: 4px;
+      color: #ff6565;
+      font-weight: bold;
+    }
+    #formulario-smax :is(select, input[type="date"]):required:valid:not(:disabled) {
+      background: #b82424;
+      border-color: #b82424;
+      color: #fff;
+    }
+    #formulario-smax select option { background: #222; color: #fff; }
+    #dialogo-smax {
+      box-sizing: border-box;
+      width: min(34rem, calc(100% - 24px));
+      max-height: calc(100dvh - 24px);
+      padding: 18px;
+      border: 1px solid #555;
+      border-radius: 12px;
+      background: #111;
+      color: #fff;
+    }
+    #dialogo-smax::backdrop { background: rgba(0, 0, 0, .75); }
+    .cabecera-smax, .filtros-smax {
+      display: flex;
+      align-items: end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .acciones-carga-smax {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: max-content;
+      max-width: 100%;
+      margin-inline: auto;
+    }
+    @media (max-width: 34rem) {
+      .acciones-carga-smax { grid-template-columns: 1fr; }
+    }
+    .loader-smax {
+      display: grid;
+      place-items: center;
+      background: #000;
+      border-radius: 10px;
+    }
+    #loader-historial-smax { margin-bottom: 12px; }
+    #loader-historial-smax .logo-loader { width: 92px; height: 92px; }
+    #loader-guardado-smax { position: fixed; inset: 0; z-index: 1; }
+    #menu-smax { display: inline-block; margin-top: 24px; }
+    #borrar-smax { background: #1565c0; }
+    #borrar-smax:hover { background: #1976d2; }
+    .cabecera-smax { justify-content: space-between; align-items: center; text-align: left; }
+    .cabecera-smax h2 { margin: 0; font-size: 16px; }
+    #cantidad-smax { display: block; margin-top: 4px; font-size: 26px; font-weight: bold; }
+    .filtros-smax label { display: grid; gap: 5px; }
+    .filtros-smax select { min-height: 44px; padding: 8px; }
+    #nuevo-smax { display: grid; width: 44px; height: 44px; padding: 0; place-items: center; }
+    #nuevo-smax svg { width: 22px; height: 22px; }
+    .etapa-smax, .cierre-smax {
+      display: grid;
+      gap: 8px;
+    }
+    .etapa-smax {
+      min-width: 0;
+      margin: 0 0 10px;
+      padding: 12px;
+      border: 1px solid #555;
+      border-radius: 10px;
     }
 
-    @keyframes brillo {
-      0% { transform: translateX(-100%) rotate(25deg); }
-      100% { transform: translateX(100%) rotate(25deg); }
-    }
+    #estado-smax, #estado-formulario-smax { text-align: left; }
+    #estado-smax:empty, #estado-formulario-smax:empty { display: none; }
+    #ultimos-smax { margin: 20px 0; text-align: left; }
+    .tabla-smax { overflow-x: auto; border: 1px solid #555; border-radius: 10px; }
+    .tabla-smax table { width: 100%; min-width: 42rem; border-collapse: collapse; font-size: 14px; }
+    .tabla-smax th, .tabla-smax td { padding: 10px 12px; vertical-align: top; text-align: left; }
+    .tabla-smax th { background: #303030; }
+    .tabla-smax td { border-top: 1px solid #555; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-    .fade-in {
-      animation: fadeIn 0.4s ease-in-out;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    [hidden] { display: none !important; }
 
   </style>
+  <link rel="stylesheet" href="auditoria-responsive.css">
 </head>
 
 <body>
 
   <!-- LOADER -->
-  <div id="loader">
+  <div id="loader" role="status" aria-label="Verificando sesión">
     <div class="logo-loader">
-      <img src="https://i.postimg.cc/66GFrCnz/logo-claro-removebg-preview.png" class="logo-base">
-      <img src="https://i.postimg.cc/66GFrCnz/logo-claro-removebg-preview.png" class="logo-fill">
+      <img src="logo_claro-removebg-preview.png" class="logo-base" alt="">
+      <img src="logo_claro-removebg-preview.png" class="logo-fill" alt="">
     </div>
   </div>
 
-  <div class="container-box">
+  <main class="container-box">
+    <header id="cabecera-menu" hidden>
+      <span id="nombre-supervisor"></span>
+      <button id="cerrar-sesion" class="btn-menu" type="button">Cerrar sesión</button>
+    </header>
 
-    <img src="https://i.postimg.cc/prB8Q5s6/logo-claro.png" class="logo">
+    <img src="logo%20claro.png" class="logo" alt="Claro">
 
-    <!-- SUPERVISORES -->
-    <div id="seccion-supervisores">
-      <div class="header">Seleccionar Supervisor</div>
-      <div id="supervisores"></div>
-    </div>
+    <section id="ingreso" aria-labelledby="titulo-ingreso">
+      <h1 id="titulo-ingreso">Iniciar sesión</h1>
+      <form id="formulario-ingreso">
+        <label for="usuario">Usuario</label>
+        <input id="usuario" type="text" autocomplete="off"
+               maxlength="120" aria-describedby="estado-ingreso" required>
+        <label for="clave">Clave</label>
+        <input id="clave" type="password" autocomplete="current-password" maxlength="256" required>
+        <button id="entrar" class="btn-claro" type="submit" disabled>Ingresar</button>
+        <p id="estado-ingreso" role="status"></p>
+      </form>
+    </section>
 
-    <div id="accesos-directos" class="accesos-directos">
-      <button id="btn-lotes" class="btn btn-claro" onclick="window.location.href='Lotes.html'">Lotes</button>
-      <a class="btn btn-claro" href="promociones.html">Promociones</a>
-    </div>
+    <section id="inicio" aria-labelledby="titulo-inicio" hidden>
+      <h1 id="titulo-inicio" tabindex="-1">Menú principal</h1>
+      <nav class="opciones" aria-label="Secciones">
+        <a class="btn-claro" href="#auditorias">Auditorías</a>
+        <a class="btn-claro" href="Lotes.html">Lotes</a>
+        <a class="btn-claro" href="promociones.html">Promociones</a>
+        <a class="btn-claro" href="planificacion.html">Planificación</a>
+        <a id="acceso-smax" class="btn-claro" href="#reclamos-smax" hidden>SMAX</a>
+      </nav>
+    </section>
+    <section id="reclamos-smax" aria-labelledby="titulo-smax" hidden>
+      <h1 id="titulo-smax" tabindex="-1">Reclamos SMAX</h1>
+      <div class="cabecera-smax">
+        <div>
+          <h2 id="titulo-cantidad-smax">Cantidad de Reclamos</h2>
+          <output id="cantidad-smax" aria-labelledby="titulo-cantidad-smax" aria-live="polite">—</output>
+        </div>
+        <div class="filtros-smax">
+          <label>Año <select id="filtro-anio-smax" disabled><option value="">Todos</option></select></label>
+          <label>Mes <select id="filtro-mes-smax" disabled><option value="">Todos</option></select></label>
+          <label>Estado
+            <select id="filtro-estado-smax" disabled>
+              <option value="">Todos</option>
+              <option>En proceso</option>
+              <option>Terminado</option>
+              <option>Sin cierre</option>
+            </select>
+          </label>
+          <button id="nuevo-smax" class="btn-claro" type="button" title="Agregar reclamo" aria-label="Agregar reclamo" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <dialog id="dialogo-smax" aria-labelledby="titulo-dialogo-smax">
+      <div id="loader-guardado-smax" class="loader-smax" role="status" aria-label="Guardando reclamo" hidden>
+        <div class="logo-loader">
+          <img src="logo_claro-removebg-preview.png" class="logo-base" alt="">
+          <img src="logo_claro-removebg-preview.png" class="logo-fill" alt="">
+        </div>
+      </div>
+      <h2 id="titulo-dialogo-smax">Agregar reclamo</h2>
+      <form id="formulario-smax">
+        <label for="supervisor-smax">Supervisor<span class="obligatorio-smax" aria-hidden="true">*</span></label>
+        <select id="supervisor-smax" name="supervisor" required disabled>
+          <option value="">Seleccioná un supervisor</option>
+        </select>
+        <label for="caminante-smax">Caminante<span class="obligatorio-smax" aria-hidden="true">*</span></label>
+        <select id="caminante-smax" name="caminante" required disabled>
+          <option value="">Seleccioná un caminante</option>
+        </select>
+        <label for="tipo-smax">Tipo de reclamo<span class="obligatorio-smax" aria-hidden="true">*</span></label>
+        <select id="tipo-smax" name="tipoReclamo" required disabled>
+          <option value="">Seleccioná un tipo de reclamo</option>
+        </select>
+        <div id="etapas-smax"></div>
+        <div class="cierre-smax" id="cierre-smax" hidden>
+          <label for="fecha-cierre-smax">Fecha de cierre<span class="obligatorio-smax" aria-hidden="true">*</span></label>
+          <input id="fecha-cierre-smax" name="fechaCierre" type="date" required disabled>
+        </div>
+        <div class="acciones-carga-smax">
+          <button id="guardar-smax" class="btn-claro" type="submit" disabled>Guardar reclamo</button>
+          <button id="borrar-smax" class="btn-claro" type="button">Borrar</button>
+          <button id="cancelar-smax" class="btn-menu" type="button">Cancelar</button>
+        </div>
+      </form>
+      <p id="estado-formulario-smax" role="status"></p>
+      </dialog>
+      <template id="plantilla-etapa-smax">
+        <fieldset class="etapa-smax">
+          <legend></legend>
+          <label class="etiqueta-numero-smax">SMAX<span class="obligatorio-smax" aria-hidden="true">*</span></label>
+          <input name="numero" maxlength="80" required>
+          <label class="etiqueta-estado-smax">Estado<span class="obligatorio-smax" aria-hidden="true">*</span></label>
+          <select name="estado" required>
+            <option value="">Seleccioná un estado</option>
+            <option>En proceso</option>
+            <option>Terminado</option>
+            <option>Sin cierre</option>
+          </select>
+        </fieldset>
+      </template>
+      <p id="estado-smax" role="status"></p>
+      <section aria-labelledby="titulo-ultimos-smax">
+        <h2 id="titulo-ultimos-smax">Historial de reclamos</h2>
+        <div id="loader-historial-smax" class="loader-smax" role="status" aria-label="Cargando historial de reclamos" hidden>
+          <div class="logo-loader">
+            <img src="logo_claro-removebg-preview.png" class="logo-base" alt="">
+            <img src="logo_claro-removebg-preview.png" class="logo-fill" alt="">
+          </div>
+        </div>
+        <p id="sin-reclamos-smax" hidden>No hay reclamos con esos filtros.</p>
+        <div class="tabla-smax" tabindex="0" role="region" aria-label="Tabla de reclamos SMAX">
+          <table aria-labelledby="titulo-ultimos-smax">
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Supervisor</th>
+                <th scope="col">Caminante</th>
+                <th scope="col">SMAX</th>
+                <th scope="col">Tipo de reclamo</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Fecha de cierre</th>
+              </tr>
+            </thead>
+            <tbody id="lista-smax"></tbody>
+          </table>
+        </div>
+      </section>
+      <a id="menu-smax" class="btn-menu" href="#inicio">Menú</a>
+    </section>
 
-    <!-- CATEGORÍAS -->
-    <div id="seccion-categorias" class="hidden">
+    <section id="auditorias" aria-labelledby="titulo-auditorias" hidden>
+      <h1 id="titulo-auditorias" tabindex="-1">Auditorías</h1>
+      <div id="elegir-supervisor" class="opciones" hidden>
+        <label for="supervisor-auditoria">Supervisor</label>
+        <select id="supervisor-auditoria">
+          <option value="">Seleccioná un supervisor</option>
+        </select>
+      </div>
+      <p id="estado-categorias" role="status" hidden>No se encontró tu equipo en el padrón de Auditorías.</p>
+      <nav id="categorias" class="opciones" aria-label="Categorías de auditoría">
+        <a class="btn-claro" href="auditoria.html" data-pagina="auditoria.html">Auditoría</a>
+        <a class="btn-claro" href="acompanamiento.html" data-pagina="acompanamiento.html">Acompañamiento</a>
+        <a class="btn-claro" href="clausurado.html" data-pagina="clausurado.html">Clausurado</a>
+        <a class="btn-claro" href="prospecto.html" data-pagina="prospecto.html">Prospecto</a>
+        <a class="btn-menu" href="#inicio">Menú</a>
+      </nav>
+    </section>
+  </main>
 
-      <div class="header">Supervisor seleccionado</div>
-      <div id="nombreSupervisor" class="selected-name"></div>
-
-      <div class="header">Seleccionar Categoría</div>
-
-      <button class="btn btn-claro" onclick="redirigir('auditoria.html')">Auditoría</button>
-      <button class="btn btn-claro" onclick="redirigir('acompanamiento.html')">Acompañamiento</button>
-      <button class="btn btn-claro" onclick="redirigir('clausurado.html')">Clausurado</button>
-      <button class="btn btn-claro" onclick="redirigir('prospecto.html')">Prospecto</button>
-
-      <button class="btn btn-back" onclick="volver()">← Cambiar Supervisor</button>
-    </div>
-
-  </div>
-
+  <script src="agenda-config.js"></script>
+  <script src="auditoria-sesion.js"></script>
+  <script src="smax.js"></script>
   <script>
-    let supervisorSeleccionado = "";
+    const ingreso = document.getElementById("ingreso");
+    const inicio = document.getElementById("inicio");
+    const auditorias = document.getElementById("auditorias");
+    const reclamosSmax = document.getElementById("reclamos-smax");
+    const accesoSmax = document.getElementById("acceso-smax");
+    const categorias = document.querySelectorAll("#categorias [data-pagina]");
+    const formulario = document.getElementById("formulario-ingreso");
+    const usuario = document.getElementById("usuario");
+    const clave = document.getElementById("clave");
+    const entrar = document.getElementById("entrar");
+    const estadoIngreso = document.getElementById("estado-ingreso");
+    const nombreSupervisor = document.getElementById("nombre-supervisor");
+    const cabecera = document.getElementById("cabecera-menu");
+    const selectorSupervisor = document.getElementById("supervisor-auditoria");
+    const estadoCategorias = document.getElementById("estado-categorias");
+    let perfil = null;
+    let supervisores = [];
 
-    const contenedor = document.getElementById("supervisores");
-    const seccionSup = document.getElementById("seccion-supervisores");
-    const seccionCat = document.getElementById("seccion-categorias");
-    const nombreSup = document.getElementById("nombreSupervisor");
-    const accesosDirectos = document.getElementById("accesos-directos");
+    function actualizarCategorias() {
+      const normalizar = sesionAuditoria.normalizarNombre;
+      const nombre = normalizar(perfil?.auditoria);
+      const coincidencias = supervisores.filter(supervisor => normalizar(supervisor) === nombre
+        || normalizar(supervisor.slice(supervisor.indexOf("-") + 1)) === nombre);
+      const supervisor = perfil && perfil.rol !== "supervisor" ? selectorSupervisor.value
+        : coincidencias.length === 1 ? coincidencias[0] : "";
+      estadoCategorias.hidden = perfil?.rol !== "supervisor" || Boolean(supervisor);
+      const parametros = new URLSearchParams({ supervisor: supervisor ?? "" });
+      for (const enlace of categorias) {
+        enlace.hidden = !supervisor;
+        enlace.href = `${enlace.dataset.pagina}?${parametros}`;
+      }
+    }
 
-    fetch("supervisor-caminante.json")
-      .then(res => res.json())
-      .then(data => {
-        Object.keys(data).forEach(nombre => {
-          const btn = document.createElement("button");
+    function mostrarPantalla(enfocar = false) {
+      const conectado = Boolean(perfil);
+      const enAuditorias = conectado && location.hash === "#auditorias";
+      const puedeVerSmax = ["gerencia", "backoffice"].includes(perfil?.rol);
+      const enSmax = puedeVerSmax && location.hash === "#reclamos-smax";
+      ingreso.hidden = conectado;
+      cabecera.hidden = !conectado;
+      inicio.hidden = !conectado || enAuditorias || enSmax;
+      auditorias.hidden = !enAuditorias;
+      if (enSmax && reclamosSmax.hidden) void iniciarSmax();
+      if (!enSmax && !reclamosSmax.hidden) limpiarSmax();
+      reclamosSmax.hidden = !enSmax;
+      accesoSmax.hidden = !puedeVerSmax;
+      nombreSupervisor.textContent = perfil?.nombre ?? "";
+      document.getElementById("elegir-supervisor").hidden = !conectado || perfil.rol === "supervisor";
+      actualizarCategorias();
+      if (enfocar) {
+        const destino = conectado ? (enAuditorias ? auditorias : enSmax ? reclamosSmax : inicio).querySelector("h1") : usuario;
+        destino.focus({ preventScroll: true });
+      }
+    }
 
-          btn.textContent = nombre;
-          btn.className = "btn btn-claro";
+    selectorSupervisor.addEventListener("change", actualizarCategorias);
+    document.getElementById("cerrar-sesion").addEventListener("click", () => {
+      void sesionAuditoria.salir();
+      perfil = null;
+      selectorSupervisor.value = "";
+      history.replaceState(null, "", location.pathname + location.search);
+      formulario.reset();
+      estadoIngreso.textContent = "";
+      mostrarPantalla(true);
+    });
 
-          btn.onclick = () => {
-            supervisorSeleccionado = nombre;
-            nombreSup.textContent = nombre;
+    const loader = document.getElementById("loader");
 
-            seccionSup.classList.add("hidden");
-            accesosDirectos.classList.add("hidden");
-            seccionCat.classList.remove("hidden");
-            seccionCat.classList.add("fade-in");
+    formulario.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (entrar.disabled) return;
+      entrar.disabled = true;
+      estadoIngreso.textContent = "";
+      loader.setAttribute("aria-label", "Iniciando sesión");
+      loader.hidden = false;
+      formulario.inert = true;
+      try {
+        const resultado = await sesionAuditoria.ingresar(usuario.value, clave.value);
+        if (resultado.perfil) {
+          perfil = resultado.perfil;
+          await cargarSupervisores();
+        } else {
+          const mensajes = {
+            credenciales: "Usuario o clave incorrectos.",
+            intentos: "Demasiados intentos. Volvé a intentar más tarde.",
+            permisos: "Tu rol todavía no tiene acceso a Auditoría."
           };
+          estadoIngreso.textContent = mensajes[resultado.error] ?? "No se pudo iniciar sesión. Volvé a intentar.";
+        }
+      } catch {
+        estadoIngreso.textContent = "No se pudo iniciar sesión. Volvé a intentar.";
+      } finally {
+        clave.value = "";
+        formulario.inert = false;
+        loader.hidden = true;
+        entrar.disabled = false;
+      }
+      if (perfil) mostrarPantalla(true);
+      else clave.focus();
+    });
 
-          contenedor.appendChild(btn);
-        });
-      })
-      .catch(() => {
-        console.error("Error cargando supervisores");
-      })
-      .finally(() => {
-        ocultarLoader();
-      });
+    window.addEventListener("hashchange", () => mostrarPantalla(true));
+    window.addEventListener("pageshow", event => {
+      if (event.persisted && loader.hidden) void recuperarSesion();
+    });
 
-    function ocultarLoader() {
-      const loader = document.getElementById("loader");
-      loader.style.opacity = "0";
-      loader.style.pointerEvents = "none";
-
-      setTimeout(() => {
-        loader.style.display = "none";
-      }, 400);
+    async function cargarSupervisores() {
+      try {
+        const respuesta = await fetch("supervisor-caminante.json", { signal: AbortSignal.timeout(5000) });
+        if (!respuesta.ok) throw new Error("No se pudo cargar el padrón");
+        supervisores = Object.keys(await respuesta.json());
+        selectorSupervisor.replaceChildren(new Option("Seleccioná un supervisor", ""),
+          ...supervisores.map(nombre => new Option(nombre, nombre)));
+      } catch {
+        selectorSupervisor.replaceChildren(new Option("No se pudieron cargar los supervisores", ""));
+      }
     }
 
-    /* fallback por si algo falla */
-    setTimeout(ocultarLoader, 4000);
-
-    function redirigir(url) {
-      window.location.href = `${url}?supervisor=${encodeURIComponent(supervisorSeleccionado)}`;
+    async function recuperarSesion() {
+      loader.setAttribute("aria-label", "Verificando sesión");
+      loader.hidden = false;
+      entrar.disabled = true;
+      try {
+        if (!sesionAuditoria.configurada) {
+          estadoIngreso.textContent = "El servicio de inicio de sesión todavía no está configurado.";
+          return;
+        }
+        const resultado = await sesionAuditoria.consultar();
+        perfil = resultado.perfil ?? null;
+        if (perfil) await cargarSupervisores();
+        entrar.disabled = false;
+        mostrarPantalla();
+      } finally {
+        loader.hidden = true;
+      }
     }
 
-    function volver() {
-      seccionCat.classList.add("hidden");
-      seccionSup.classList.remove("hidden");
-      accesosDirectos.classList.remove("hidden");
-    }
+    recuperarSesion();
+
   </script>
 
 </body>

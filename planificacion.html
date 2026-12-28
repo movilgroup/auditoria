@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#000000">
+  <title>Planificación</title>
+  <link rel="icon" href="logo_movil.png" type="image/png">
+  <link rel="stylesheet" href="planificacion.css">
+  <link rel="stylesheet" href="loader-auditoria.css">
+  <link rel="stylesheet" href="auditoria-responsive.css">
+</head>
+<body class="pagina-agenda">
+  <div id="loader" role="status" aria-label="Cargando planificación">
+    <div class="logo-loader">
+      <img src="logo_claro-removebg-preview.png" class="logo-base" alt="">
+      <img src="logo_claro-removebg-preview.png" class="logo-fill" alt="">
+    </div>
+  </div>
+  <main>
+    <img class="logo" src="logo_claro-removebg-preview.png" alt="Claro">
+    <h1>Planificación</h1>
+    <nav class="controles" aria-label="Opciones de Planificación">
+      <a id="consulta" class="btn" href="consulta-agenda.html" hidden>Consulta</a>
+      <a id="agendar" class="btn" href="agendar.html" hidden>Agendar</a>
+      <a class="btn btn-menu" href="index.html">Menú</a>
+    </nav>
+    <p id="estado-planificacion" role="status"></p>
+    <section id="planificaciones-cargadas" aria-labelledby="titulo-planificaciones" hidden>
+      <h2 id="titulo-planificaciones">Planificaciones cargadas</h2>
+      <form id="consulta-agenda" class="controles formulario-agenda">
+        <div class="campo">
+          <label for="fecha-consulta">Fecha</label>
+          <div class="selector-fecha">
+            <input id="fecha-consulta" type="text" placeholder="dd/mm/aaaa" maxlength="10" required>
+            <label class="calendario-fecha">
+              <span aria-hidden="true">📅</span>
+              <input id="calendario-consulta" type="date" aria-label="Elegir fecha en el calendario">
+            </label>
+          </div>
+        </div>
+        <div class="campo filtro-consulta" hidden>
+          <label for="supervisor-consulta">Supervisor</label>
+          <select id="supervisor-consulta" disabled><option value="">Todos</option></select>
+        </div>
+        <div class="campo filtro-consulta" hidden>
+          <label for="vendedor-consulta">Vendedor</label>
+          <select id="vendedor-consulta" disabled><option value="">Todos</option></select>
+        </div>
+        <div class="acciones-consulta">
+          <button id="buscar" class="btn" type="submit" disabled>Consultar</button>
+          <div class="acciones-historial">
+            <button id="ver-todas-fechas" class="btn btn-menu" type="submit" formnovalidate hidden disabled>Ver todas las fechas</button>
+            <button id="descargar-agenda" class="btn btn-menu btn-icono-agenda" type="submit" formnovalidate aria-label="Descargar Excel" title="Descargar Excel" hidden disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p id="estado-filtros" role="status" hidden></p>
+        <p id="estado-consulta" role="status"></p>
+        <div id="tabla-consulta" class="tabla-consulta" role="region" aria-label="Planificaciones cargadas" tabindex="0" hidden>
+          <table aria-label="Planificaciones cargadas">
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Vendedor</th>
+                <th scope="col">Código PSR</th>
+                <th scope="col">Nombre PSR</th>
+                <th scope="col">Acciones</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Observación</th>
+              </tr>
+            </thead>
+            <tbody id="resultados-consulta"></tbody>
+          </table>
+        </div>
+      </form>
+    </section>
+  </main>
+  <dialog id="observacion-agenda" aria-labelledby="titulo-observacion">
+    <h2 id="titulo-observacion">Observación</h2>
+    <p id="texto-observacion"></p>
+    <p><strong>Fecha de Reagendamiento:</strong> <span id="fecha-reagendar-observacion"></span></p>
+    <form method="dialog"><button class="btn btn-menu" type="submit" autofocus>Cerrar</button></form>
+  </dialog>
+  <template id="boton-observacion">
+    <button class="btn btn-menu btn-icono-agenda" type="button" aria-label="Ver observación" title="Ver observación">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 15a2 2 0 0 1-2 2H9l-5 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8 8h8m-8 4h6"/>
+      </svg>
+    </button>
+  </template>
+  <script src="agenda-config.js"></script>
+  <script src="auditoria-sesion.js"></script>
+  <script src="listado-planificacion.js"></script>
+  <script>
+    sesionAuditoria.consultar().then(({ perfil, error }) => {
+      if (["sesion", "permisos"].includes(error)) {
+        window.location.replace("index.html");
+        return;
+      }
+      const estado = document.getElementById("estado-planificacion");
+      if (!perfil) {
+        estado.textContent = "No se pudo verificar la sesión en Auditoría.";
+        return;
+      }
+      estado.hidden = true;
+      document.getElementById("consulta").hidden = false;
+      document.getElementById("agendar").hidden = perfil.rol === "backoffice";
+      document.getElementById("planificaciones-cargadas").hidden = false;
+      iniciarListadoPlanificacion(perfil);
+    }).finally(() => {
+      document.getElementById("loader").hidden = true;
+    });
+  </script>
+</body>
+</html>

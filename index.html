@@ -110,7 +110,7 @@
       margin-bottom: 16px;
     }
 
-    #formulario-smax :is(input, select), .filtros-smax select {
+    #formulario-smax :is(input, select), .filtros-smax :is(input, select) {
       min-width: 0;
       padding: 12px;
       border: 1px solid #666;
@@ -177,7 +177,8 @@
     .cabecera-smax h2 { margin: 0; font-size: 16px; }
     #cantidad-smax { display: block; margin-top: 4px; font-size: 26px; font-weight: bold; }
     .filtros-smax label { display: grid; gap: 5px; }
-    .filtros-smax select { min-height: 44px; padding: 8px; }
+    .filtros-smax :is(input, select) { box-sizing: border-box; min-height: 44px; padding: 8px; }
+    #filtro-numero-smax { width: min(12rem, 100%); }
     #nuevo-smax { display: grid; width: 44px; height: 44px; padding: 0; place-items: center; }
     #nuevo-smax svg { width: 22px; height: 22px; }
     .etapa-smax, .cierre-smax {
@@ -196,10 +197,16 @@
     #estado-smax:empty, #estado-formulario-smax:empty { display: none; }
     #ultimos-smax { margin: 20px 0; text-align: left; }
     .tabla-smax { overflow-x: auto; border: 1px solid #555; border-radius: 10px; }
-    .tabla-smax table { width: 100%; min-width: 42rem; border-collapse: collapse; font-size: 14px; }
-    .tabla-smax th, .tabla-smax td { padding: 10px 12px; vertical-align: top; text-align: left; }
+    .tabla-smax table { width: 100%; min-width: 49rem; border-collapse: collapse; font-size: 14px; }
+    .tabla-smax th, .tabla-smax td { padding: 10px 12px; vertical-align: middle; text-align: left; }
     .tabla-smax th { background: #303030; }
     .tabla-smax td { border-top: 1px solid #555; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .estado-reclamo-smax { display: inline-block; padding: 5px 9px; border-radius: 4px; font-weight: bold; white-space: nowrap; }
+    .estado-reclamo-smax[data-estado="En proceso"] { background: #ffcf33; color: #111; }
+    .estado-reclamo-smax[data-estado="Terminado"] { background: #18723b; color: #fff; }
+    .estado-reclamo-smax[data-estado="Sin cierre"] { background: #595959; color: #fff; }
+    .editar-smax { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+    .editar-smax svg { width: 20px; height: 20px; }
 
     [hidden] { display: none !important; }
 
@@ -256,6 +263,7 @@
           <output id="cantidad-smax" aria-labelledby="titulo-cantidad-smax" aria-live="polite">—</output>
         </div>
         <div class="filtros-smax">
+          <label>SMAX <input id="filtro-numero-smax" type="search" maxlength="80" disabled></label>
           <label>Año <select id="filtro-anio-smax" disabled><option value="">Todos</option></select></label>
           <label>Mes <select id="filtro-mes-smax" disabled><option value="">Todos</option></select></label>
           <label>Estado
@@ -342,12 +350,20 @@
                 <th scope="col">Tipo de reclamo</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Fecha de cierre</th>
+                <th scope="col">Editar</th>
               </tr>
             </thead>
             <tbody id="lista-smax"></tbody>
           </table>
         </div>
       </section>
+      <template id="plantilla-editar-smax">
+        <button class="btn-menu editar-smax" type="button" title="Editar reclamo">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>
+          </svg>
+        </button>
+      </template>
       <a id="menu-smax" class="btn-menu" href="#inicio">Menú</a>
     </section>
 

@@ -44,6 +44,14 @@ BEGIN
   INSERT INTO reclamos_smax_ids (numero) VALUES (NEW.numero) ON CONFLICT(numero) DO NOTHING;
 END;
 
+-- Si se corrige el número SMAX, el reclamo conserva su ID original.
+CREATE TRIGGER IF NOT EXISTS reclamos_smax_gestion_renombrar
+AFTER UPDATE OF numero ON reclamos_smax_gestion
+WHEN OLD.numero <> NEW.numero
+BEGIN
+  UPDATE reclamos_smax_ids SET numero = NEW.numero WHERE numero = OLD.numero;
+END;
+
 INSERT INTO reclamos_smax_ids (numero)
 SELECT historial.numero
 FROM (

@@ -13,13 +13,33 @@ function atenderSmax_(accion, cuenta, solicitud) {
   if (!["gerencia", "backoffice"].includes(cuenta.rol)) throw new Error("permisos");
   const propiedades = PropertiesService.getScriptProperties();
   const configEquipos = { equipos: propiedades.getProperty("AUDITORIA_EQUIPOS_URL") };
-  if (accion === "guardarSmax") {
+  if (accion === "guardarSmax" || accion === "editarSmax") {
     const equipos = equipoAgendaAutorizado_(cuenta, configEquipos);
+    let reclamo;
+    if (accion === "editarSmax") {
+      reclamo = buscarReclamoEditableSmax_(solicitud.id);
+      if (!reclamo) return { error: "smaxNoEncontrado" };
+      equipos.push({ supervisor: reclamo.supervisor, vendedor: reclamo.caminante });
+    }
     const { supervisor, caminante, tipoReclamo, etapas, fechaCierre } = validarGestionSmax_(solicitud, equipos);
     const numero = etapas[0].numero;
     const estadoFinal = etapas.at(-1).estado;
     // El CHECK de Turso conserva el código histórico para no requerir una migración.
     const estado = estadoFinal === "En proceso" ? "Enviado" : estadoFinal;
+    if (reclamo) {
+      if (numero !== reclamo.numero && !reclamo.puedeCambiarNumero) return { error: "smaxCambioNumero" };
+      const resultado = consultarTursoSmax_(
+        `UPDATE reclamos_smax_gestion
+         SET numero = ?, supervisor = ?, caminante = ?, tipo_reclamo = ?, estado = ?, etapas = ?, fecha_cierre = ?
+         WHERE numero = ? AND numero = (SELECT numero FROM reclamos_smax_ids WHERE id = ?)
+           AND (numero = ? OR NOT EXISTS (SELECT 1 FROM reclamos_smax_ids WHERE numero = ?))
+           AND NOT EXISTS (SELECT 1 FROM reclamos_smax WHERE numero = ?)`,
+        [numero, supervisor, caminante, tipoReclamo, estado, JSON.stringify(etapas), fechaCierre,
+          reclamo.numero, reclamo.id, numero, numero, numero]
+      );
+      if (resultado.affected_row_count === 1) return { ok: true };
+      return { error: "smaxDuplicado" };
+    }
     const resultado = consultarTursoSmax_(
       `INSERT INTO reclamos_smax_gestion
          (numero, supervisor, caminante, tipo_reclamo, estado, etapas, fecha_cierre, creado_por)
@@ -49,6 +69,20 @@ function atenderSmax_(accion, cuenta, solicitud) {
     respuesta.errorReclamos = errorSmax_(error);
   }
   return respuesta;
+}
+
+function buscarReclamoEditableSmax_(id) {
+  if (typeof id !== "string" || !/^[1-9]\d{0,18}$/.test(id)) throw new Error("smaxDatos");
+  const resultado = consultarTursoSmax_(
+    `SELECT gestion.numero, gestion.supervisor, gestion.caminante,
+            EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'reclamos_smax_gestion_renombrar')
+     FROM reclamos_smax_ids AS ids JOIN reclamos_smax_gestion AS gestion USING (numero)
+     WHERE ids.id = ?`, [id]
+  );
+  const fila = resultado.rows[0];
+  if (!fila) return null;
+  const [numero, supervisor, caminante, migrado] = fila.map(celda => celda.value);
+  return { id, numero, supervisor, caminante, puedeCambiarNumero: migrado === "1" };
 }
 
 function catalogoGestionSmax_(cuenta, configEquipos) {

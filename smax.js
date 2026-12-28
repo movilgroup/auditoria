@@ -7,6 +7,7 @@ const estadoSmax = document.getElementById("estado-smax");
 const loaderHistorialSmax = document.getElementById("loader-historial-smax");
 const loaderGuardadoSmax = document.getElementById("loader-guardado-smax");
 const cantidadSmax = document.getElementById("cantidad-smax");
+const filtroNumeroSmax = document.getElementById("filtro-numero-smax");
 const filtroAnioSmax = document.getElementById("filtro-anio-smax");
 const filtroMesSmax = document.getElementById("filtro-mes-smax");
 const filtroEstadoSmax = document.getElementById("filtro-estado-smax");
@@ -17,11 +18,13 @@ const caminanteSmax = document.getElementById("caminante-smax");
 const tipoSmax = document.getElementById("tipo-smax");
 const etapasSmax = document.getElementById("etapas-smax");
 const plantillaSmax = document.getElementById("plantilla-etapa-smax");
+const plantillaEditarSmax = document.getElementById("plantilla-editar-smax");
 const cierreSmax = document.getElementById("cierre-smax");
 const fechaCierreSmax = document.getElementById("fecha-cierre-smax");
 let vistaSmax = 0;
 let equiposSmax = [];
 let historialSmax = [];
+let reclamoEnEdicionSmax = null;
 const fechaLocalSmax = new Intl.DateTimeFormat("es-AR", {
   day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Argentina/Buenos_Aires"
 });
@@ -46,6 +49,8 @@ const mensajesSmax = {
   smaxServicio: "No se pudo completar la consulta de SMAX. Volvé a abrir la sección para reintentar.",
   smaxDatos: "Revisá los campos del reclamo, los números SMAX y la fecha de cierre.",
   smaxDuplicado: "Ya existe un reclamo con ese número.",
+  smaxNoEncontrado: "El reclamo ya no está disponible. Volvé a abrir SMAX para actualizar el historial.",
+  smaxCambioNumero: "Para cambiar el número SMAX inicial, aplicá el smax.sql actualizado en Turso.",
   sesion: "Tu sesión venció. Ingresá nuevamente.",
   permisos: "Tu rol no tiene acceso a SMAX."
 };
@@ -58,6 +63,7 @@ function mensajeErrorSmax(codigo) {
 function limpiarSmax() {
   vistaSmax++;
   dialogoSmax.close();
+  reclamoEnEdicionSmax = null;
   reiniciarFormularioSmax();
   restablecerHistorialSmax();
   equiposSmax = [];
@@ -76,10 +82,11 @@ function limpiarSmax() {
 
 function restablecerHistorialSmax() {
   historialSmax = [];
+  filtroNumeroSmax.value = "";
   completarSelectSmax(filtroAnioSmax, [], "Todos");
   completarSelectSmax(filtroMesSmax, [], "Todos");
   filtroEstadoSmax.value = "";
-  filtroAnioSmax.disabled = filtroMesSmax.disabled = filtroEstadoSmax.disabled = true;
+  filtroNumeroSmax.disabled = filtroAnioSmax.disabled = filtroMesSmax.disabled = filtroEstadoSmax.disabled = true;
   cantidadSmax.textContent = "—";
 }
 
@@ -95,6 +102,7 @@ function completarSelectSmax(selector, opciones, placeholder, etiqueta = nombre 
 function actualizarCaminantesSmax() {
   const nombres = equiposSmax.filter(equipo => equipo.supervisor === supervisorSmax.value)
     .map(equipo => equipo.vendedor);
+  if (reclamoEnEdicionSmax?.supervisor === supervisorSmax.value) nombres.push(reclamoEnEdicionSmax.caminante);
   completarSelectSmax(caminanteSmax, [...new Set(nombres)].sort(new Intl.Collator("es-AR").compare),
     "Seleccioná un caminante");
   caminanteSmax.disabled = !nombres.length;
@@ -118,6 +126,7 @@ function agregarEtapaSmax() {
     fechaCierreSmax.value = "";
   });
   etapasSmax.append(etapa);
+  return etapa;
 }
 
 function reiniciarFormularioSmax() {
@@ -137,7 +146,10 @@ document.getElementById("borrar-smax").addEventListener("click", () => {
   supervisorSmax.focus();
 });
 agregarSmax.addEventListener("click", () => {
+  reclamoEnEdicionSmax = null;
+  supervisorSmax.querySelector("[data-historico]")?.remove();
   reiniciarFormularioSmax();
+  document.getElementById("titulo-dialogo-smax").textContent = "Agregar reclamo";
   guardarSmax.disabled = supervisorSmax.disabled;
   estadoFormularioSmax.textContent = "";
   dialogoSmax.showModal();
@@ -158,10 +170,13 @@ function actualizarMesesSmax() {
 }
 
 function mostrarHistorialSmax() {
+  const numero = filtroNumeroSmax.value.trim().toUpperCase();
   const reclamos = historialSmax.filter(registro =>
     (!filtroAnioSmax.value || registro.anio === filtroAnioSmax.value)
     && (!filtroMesSmax.value || registro.mes === filtroMesSmax.value)
-    && (!filtroEstadoSmax.value || registro.estado === filtroEstadoSmax.value));
+    && (!filtroEstadoSmax.value || registro.estado === filtroEstadoSmax.value)
+    && (!numero || [registro.numero, ...registro.etapas.map(etapa => etapa.numero)]
+      .some(valor => String(valor ?? "").toUpperCase().includes(numero))));
   cantidadSmax.textContent = reclamos.length.toLocaleString("es-AR");
   sinReclamosSmax.hidden = reclamos.length > 0 || historialSmax.length === 0;
   listaSmax.replaceChildren();
@@ -169,10 +184,55 @@ function mostrarHistorialSmax() {
     const cierre = registro.fechaCierre?.split("-").reverse().join("/");
     const fila = listaSmax.insertRow();
     for (const valor of [registro.fechaCarga, registro.supervisor, registro.caminante, registro.numero,
-      etiquetaTipoSmax(registro.tipoReclamo), registro.estado, cierre]) {
+      etiquetaTipoSmax(registro.tipoReclamo)]) {
       fila.insertCell().textContent = valor || "—";
     }
+    const estado = document.createElement("span");
+    estado.className = "estado-reclamo-smax";
+    estado.dataset.estado = registro.estado ?? "";
+    estado.textContent = registro.estado || "—";
+    fila.insertCell().append(estado);
+    fila.insertCell().textContent = cierre || "—";
+    const acciones = fila.insertCell();
+    if (registro.id && registro.supervisor && registro.caminante && registro.tipoReclamo) {
+      const boton = plantillaEditarSmax.content.firstElementChild.cloneNode(true);
+      boton.setAttribute("aria-label", "Editar reclamo " + registro.numero);
+      boton.disabled = agregarSmax.disabled;
+      boton.addEventListener("click", () => abrirEdicionSmax(registro));
+      acciones.append(boton);
+    } else {
+      acciones.textContent = "—";
+    }
   }
+}
+
+function abrirEdicionSmax(registro) {
+  reclamoEnEdicionSmax = registro;
+  supervisorSmax.querySelector("[data-historico]")?.remove();
+  reiniciarFormularioSmax();
+  if (![...supervisorSmax.options].some(opcion => opcion.value === registro.supervisor)) {
+    const opcion = new Option(registro.supervisor, registro.supervisor);
+    opcion.dataset.historico = "";
+    supervisorSmax.add(opcion);
+  }
+  supervisorSmax.value = registro.supervisor;
+  actualizarCaminantesSmax();
+  caminanteSmax.value = registro.caminante;
+  tipoSmax.value = registro.tipoReclamo;
+  etapasSmax.replaceChildren();
+  const etapas = registro.etapas.length ? registro.etapas : [{ numero: registro.numero, estado: registro.estado }];
+  for (const datos of etapas) {
+    const etapa = agregarEtapaSmax();
+    etapa.querySelector("input").value = datos.numero;
+    etapa.querySelector("select").value = datos.estado;
+  }
+  if (etapas.at(-1).estado === "Sin cierre") agregarEtapaSmax();
+  cierreSmax.hidden = fechaCierreSmax.disabled = registro.estado !== "Terminado";
+  fechaCierreSmax.value = registro.fechaCierre || "";
+  document.getElementById("titulo-dialogo-smax").textContent = "Editar reclamo";
+  estadoFormularioSmax.textContent = "";
+  guardarSmax.disabled = false;
+  dialogoSmax.showModal();
 }
 
 function estadoVisibleSmax(estado) {
@@ -185,6 +245,7 @@ filtroAnioSmax.addEventListener("change", () => {
 });
 filtroMesSmax.addEventListener("change", mostrarHistorialSmax);
 filtroEstadoSmax.addEventListener("change", mostrarHistorialSmax);
+filtroNumeroSmax.addEventListener("input", mostrarHistorialSmax);
 
 async function cargarReclamosSmax(vista) {
   loaderHistorialSmax.hidden = false;
@@ -208,7 +269,7 @@ async function cargarReclamosSmax(vista) {
     const fecha = new Date(registro.fecha);
     const fechaCarga = isNaN(fecha.getTime()) ? "" : fechaLocalSmax.format(fecha);
     const [, mes = "", anio = ""] = fechaCarga.split("/");
-    const etapas = registro.etapas?.map(etapa => ({ ...etapa, estado: estadoVisibleSmax(etapa.estado) }));
+    const etapas = (registro.etapas ?? []).map(etapa => ({ ...etapa, estado: estadoVisibleSmax(etapa.estado) }));
     return { ...registro, estado: estadoVisibleSmax(registro.estado), etapas, fechaCarga, anio, mes };
   });
   const anioAnterior = filtroAnioSmax.value;
@@ -216,7 +277,7 @@ async function cargarReclamosSmax(vista) {
   completarSelectSmax(filtroAnioSmax, anios, "Todos");
   if (anios.includes(anioAnterior)) filtroAnioSmax.value = anioAnterior;
   filtroAnioSmax.disabled = !anios.length;
-  filtroEstadoSmax.disabled = !historialSmax.length;
+  filtroNumeroSmax.disabled = filtroEstadoSmax.disabled = !historialSmax.length;
   actualizarMesesSmax();
   mostrarHistorialSmax();
   return errorReclamos ? mensajeErrorSmax(errorReclamos) || mensajesSmax.smaxServicio : "";
@@ -258,6 +319,7 @@ async function iniciarSmax() {
   if (vista !== vistaSmax) return;
   estadoSmax.textContent = [...new Set(errores.filter(Boolean))].join(" ");
   agregarSmax.disabled = supervisorSmax.disabled;
+  listaSmax.querySelectorAll(".editar-smax").forEach(boton => { boton.disabled = agregarSmax.disabled; });
 }
 
 formularioSmax.addEventListener("submit", async event => {
@@ -284,9 +346,11 @@ formularioSmax.addEventListener("submit", async event => {
   loaderGuardadoSmax.hidden = false;
   estadoFormularioSmax.textContent = "";
   const vista = vistaSmax;
+  const id = reclamoEnEdicionSmax?.id;
   let resultado;
   try {
-    resultado = await sesionAuditoria.consultar("guardarSmax", {
+    resultado = await sesionAuditoria.consultar(id ? "editarSmax" : "guardarSmax", {
+      ...(id ? { id } : {}),
       supervisor: datos.get("supervisor"), caminante: datos.get("caminante"),
       tipoReclamo: datos.get("tipoReclamo"), etapas, fechaCierre: datos.get("fechaCierre") || null
     });
@@ -299,14 +363,17 @@ formularioSmax.addEventListener("submit", async event => {
   if (resultado?.ok) {
     reiniciarFormularioSmax();
     dialogoSmax.close();
-    estadoSmax.textContent = "Reclamo guardado.";
+    reclamoEnEdicionSmax = null;
+    const mensaje = id ? "Reclamo actualizado." : "Reclamo guardado.";
+    estadoSmax.textContent = mensaje;
     const error = await cargarReclamosSmax(vista);
     if (vista !== vistaSmax) return;
-    estadoSmax.textContent = error ? "Reclamo guardado. " + error : "Reclamo guardado.";
+    estadoSmax.textContent = error ? mensaje + " " + error : mensaje;
   } else {
     estadoFormularioSmax.textContent = mensajeErrorSmax(resultado?.error) || "No se pudo confirmar el guardado. Podés reintentar.";
   }
   formularioSmax.inert = false;
   agregarSmax.disabled = supervisorSmax.disabled;
   guardarSmax.disabled = supervisorSmax.disabled;
+  listaSmax.querySelectorAll(".editar-smax").forEach(boton => { boton.disabled = agregarSmax.disabled; });
 });

@@ -51,6 +51,14 @@
     margin-block: max(24px, 8vh);
   }
 
+  .container-box:has(#reclamos-smax:not([hidden])) {
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
   #inicio .opciones,
   #categorias {
     grid-template-columns: repeat(2, minmax(0, 1fr));

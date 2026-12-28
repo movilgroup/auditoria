@@ -5,7 +5,7 @@ function responderAcceso_(accion, solicitud) {
   let respuesta;
   try {
     if (accion === "ingresar") respuesta = ingresarAuditoria_(solicitud);
-    else if (["catalogoSmax", "listarSmax", "guardarSmax"].includes(accion)) {
+    else if (["catalogoSmax", "listarSmax", "guardarSmax", "editarSmax"].includes(accion)) {
       respuesta = atenderSmax_(accion, cuentaDeSesion_(solicitud.token), solicitud);
     } else if (accion === "asignarAgenda") {
       const cuenta = cuentaDeSesion_(solicitud.token);

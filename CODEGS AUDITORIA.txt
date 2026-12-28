@@ -1,0 +1,83 @@
+const SPREADSHEET_ID = "1lp5bO7UNnv2qycSZDCnOrv_O-SdzO3Z-XyGpUuZivT8";
+const SHEET_NAME = "Auditorias";
+const FOLDER_ID = "1peg4sBjaRzCg8E6QbUBCgs4HuKlJQjyo";
+
+function doPost(e) {
+  try {
+
+    const data = JSON.parse(e.postData.contents);
+
+    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID)
+      .getSheetByName(SHEET_NAME);
+
+    // 👉 subir imágenes a Drive
+    let imageLinks = [];
+
+    if (data.fotos && data.fotos.length > 0) {
+      data.fotos.forEach((img, index) => {
+        const url = uploadImage(img, data.supervisor, index);
+        imageLinks.push(url);
+      });
+    }
+
+    // 👉 guardar fila en Sheets
+    sheet.appendRow([
+      new Date(),
+      data.supervisor,
+      data.categoria,
+      data.caminante,
+      data.zona,
+      data.psr,
+      data.materialPOP,
+      data.stockLotes,
+      data.claroPay,
+      data.claroComercios,
+      data.referidos,
+      data.sim,
+      data.stockMulti,
+      data.canalRecargas,
+      data.comisionMayorista,
+      data.costoFijo,
+      data.montoAdicional,
+      data.observaciones,
+      imageLinks.join(", ")
+    ]);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "OK" }))
+      .setMimeType(ContentService.MimeType.JSON);
+
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "ERROR", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+
+// ===============================
+// SUBIR IMAGEN A DRIVE
+// ===============================
+function uploadImage(base64, supervisor, index) {
+
+  const folder = DriveApp.getFolderById(FOLDER_ID);
+
+  // limpiar base64
+  const cleaned = base64.replace(/^data:image\/\w+;base64,/, "");
+
+  const blob = Utilities.newBlob(
+    Utilities.base64Decode(cleaned),
+    "image/jpeg",
+    `${supervisor}_foto_${Date.now()}_${index}.jpg`
+  );
+
+  const file = folder.createFile(blob);
+
+  // hacer público el archivo
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+  const fileId = file.getId();
+
+  // link estilo que pediste
+  return "https://drive.google.com/open?id=" + fileId;
+}

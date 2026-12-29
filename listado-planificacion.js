@@ -17,6 +17,12 @@ function iniciarListadoPlanificacion(perfil) {
   const campoReagendamiento = document.getElementById("reagendamiento-observacion");
   const nuevaFecha = document.getElementById("nueva-fecha-observacion");
   const calendarioObservacion = document.getElementById("calendario-observacion");
+  const formularioCumplimiento = document.getElementById("formulario-cumplimiento");
+  const guardarCumplimiento = document.getElementById("guardar-cumplimiento");
+  const cerrarCumplimiento = document.getElementById("cerrar-cumplimiento");
+  const borrarCumplimiento = document.getElementById("borrar-cumplimiento");
+  const loaderCumplimiento = document.getElementById("loader-cumplimiento");
+  const estadoCumplimiento = document.getElementById("estado-cumplimiento");
   const plantillaObservacion = document.getElementById("boton-observacion");
   const supervisor = document.getElementById("supervisor-consulta");
   const vendedor = document.getElementById("vendedor-consulta");
@@ -24,13 +30,32 @@ function iniciarListadoPlanificacion(perfil) {
   const esAdmin = perfil?.rol === "gerencia";
   const esSupervisor = perfil?.rol === "supervisor";
   const puedeExportar = esAdmin || esSupervisor;
+  const puedeGuardar = esAdmin || esSupervisor;
   const etiquetasCumplimiento = new Map([
-    ["sí", "Cumplió"],
     ["si", "Cumplió"],
     ["no", "No cumplió"]
   ]);
   let equipos = [];
   let filtrosListos = false;
+  let registroAbierto;
+  let guardandoCumplimiento = false;
+
+  function claveCumplimiento(estadoRegistro) {
+    const valor = String(estadoRegistro ?? "").trim().toLowerCase();
+    return valor === "sí" ? "si" : valor;
+  }
+
+  function pintarEstado(celda, estadoRegistro) {
+    const clave = claveCumplimiento(estadoRegistro);
+    const texto = etiquetasCumplimiento.get(clave);
+    celda.textContent = texto ?? "Sin indicar";
+    if (!texto) return;
+    const insignia = document.createElement("span");
+    insignia.className = "insignia-cumplimiento";
+    insignia.dataset.estado = clave;
+    insignia.textContent = texto;
+    celda.replaceChildren(insignia);
+  }
 
   function cargarOpciones(selector, nombres) {
     const anterior = selector.value;
@@ -86,6 +111,7 @@ function iniciarListadoPlanificacion(perfil) {
 
   function actualizarReagendamiento() {
     campoReagendamiento.hidden = !cumplimientoObservacion.querySelector('[value="no"]').checked;
+    nuevaFecha.disabled = calendarioObservacion.disabled = campoReagendamiento.hidden;
   }
 
   cumplimientoObservacion.addEventListener("change", actualizarReagendamiento);
@@ -93,6 +119,58 @@ function iniciarListadoPlanificacion(perfil) {
   calendarioObservacion.addEventListener("change", () => {
     nuevaFecha.value = calendarioObservacion.value.split("-").reverse().join("/");
     validarFecha(nuevaFecha, calendarioObservacion);
+  });
+
+  dialogoObservacion.addEventListener("cancel", event => {
+    if (guardandoCumplimiento) event.preventDefault();
+  });
+
+  cerrarCumplimiento.addEventListener("click", () => dialogoObservacion.close());
+  borrarCumplimiento.addEventListener("click", () => {
+    formularioCumplimiento.reset();
+    validarFecha(nuevaFecha, calendarioObservacion);
+    actualizarReagendamiento();
+    estadoCumplimiento.textContent = "";
+    radiosCumplimiento[0].focus();
+  });
+
+  formularioCumplimiento.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (guardandoCumplimiento || guardarCumplimiento.disabled || !puedeGuardar || !registroAbierto?.registro.id) return;
+    validarFecha(nuevaFecha, calendarioObservacion);
+    if (!formularioCumplimiento.reportValidity()) return;
+    const { registro, celdaEstado, celdaFecha } = registroAbierto;
+    const cumplio = new FormData(formularioCumplimiento).get("cumplio");
+    const fechaReagendar = cumplio === "no" ? calendarioObservacion.value : "";
+    guardandoCumplimiento = true;
+    guardarCumplimiento.disabled = borrarCumplimiento.disabled = cerrarCumplimiento.disabled = cumplimientoObservacion.disabled = true;
+    estadoCumplimiento.textContent = "";
+    loaderCumplimiento.hidden = false;
+    let respuesta;
+    try {
+      respuesta = await sesionAuditoria.consultar("actualizarCumplimientoAgenda", { id: registro.id, cumplio, fechaReagendar });
+    } catch {
+      respuesta = {};
+    } finally {
+      guardandoCumplimiento = false;
+      loaderCumplimiento.hidden = true;
+      guardarCumplimiento.disabled = borrarCumplimiento.disabled = cerrarCumplimiento.disabled = cumplimientoObservacion.disabled = false;
+    }
+    if (!respuesta?.ok) {
+      const errores = {
+        datos: "No se pudo guardar. Revisá la fecha y verificá que el Apps Script esté actualizado.",
+        sesion: "Tu sesión venció. Volvé al menú e ingresá nuevamente.",
+        permisos: "Tu usuario no tiene permiso para guardar este registro.",
+        registroAgenda: "El registro ya no está disponible para editar. Volvé a consultar la agenda."
+      };
+      estadoCumplimiento.textContent = errores[respuesta?.error] ?? "No se pudo guardar el registro. Volvé a intentar.";
+      return;
+    }
+    Object.assign(registro, { estado: respuesta.estado, fecha: respuesta.fecha, fechaReagendar: respuesta.fechaReagendar });
+    pintarEstado(celdaEstado, registro.estado);
+    if (registro.fecha) celdaFecha.textContent = registro.fecha.split("-").reverse().join("/");
+    dialogoObservacion.close();
+    estado.textContent = "Registro guardado.";
   });
 
   function limpiarResultados() {
@@ -165,7 +243,7 @@ function iniciarListadoPlanificacion(perfil) {
       for (const registro of coincidencias) {
         const fila = document.createElement("tr");
         const fechaVisible = (registro.fecha || seleccion).split("-").reverse().join("/");
-        const cumplimiento = String(registro.estado ?? "").trim().toLowerCase();
+        const cumplimiento = claveCumplimiento(registro.estado);
         const estadoVisible = etiquetasCumplimiento.get(cumplimiento) ?? "Sin indicar";
         const valores = [fechaVisible, registro.vendedor, registro.codigoPsr, registro.nombrePsr,
           registro.acciones ?? registro.detalle, estadoVisible].map(valor => String(valor ?? ""));
@@ -174,17 +252,25 @@ function iniciarListadoPlanificacion(perfil) {
           celda.textContent = valor || "—";
           fila.append(celda);
         }
+        const celdaEstado = fila.lastElementChild;
+        const celdaFecha = fila.firstElementChild;
+        pintarEstado(celdaEstado, registro.estado);
         const observacion = String(registro.observacion ?? "");
         const celdaObservacion = document.createElement("td");
         const boton = plantillaObservacion.content.firstElementChild.cloneNode(true);
         boton.addEventListener("click", () => {
+          registroAbierto = { registro, celdaEstado, celdaFecha };
+          guardarCumplimiento.hidden = borrarCumplimiento.hidden = !puedeGuardar;
+          guardarCumplimiento.disabled = borrarCumplimiento.disabled = cumplimientoObservacion.disabled = !puedeGuardar || !registro.id;
+          estadoCumplimiento.textContent = puedeGuardar && !registro.id
+            ? "Este registro no está disponible para editar. Verificá que el Apps Script esté actualizado." : "";
           textoObservacion.textContent = observacion.trim() ? observacion : "Sin observación.";
           fechaReagendar.textContent = registro.fechaReagendar
             ? registro.fechaReagendar.split("-").reverse().join("/")
             : (registro.fechaReagendar === undefined ? "No disponible" : "Sin fecha de reprogramación");
           fechaReagendar.classList.toggle("con-fecha", Boolean(registro.fechaReagendar));
           for (const radio of radiosCumplimiento) {
-            radio.checked = radio.value === (cumplimiento === "sí" ? "si" : cumplimiento);
+            radio.checked = radio.value === claveCumplimiento(registro.estado);
           }
           nuevaFecha.value = registro.fechaReagendar?.split("-").reverse().join("/") ?? "";
           validarFecha(nuevaFecha, calendarioObservacion);

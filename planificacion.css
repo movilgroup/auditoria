@@ -194,8 +194,8 @@ h1 {
   grid-column: 1 / -1;
 }
 
-#borrar-agenda { background: #1565c0; }
-#borrar-agenda:hover { background: #0d47a1; }
+:is(#borrar-agenda, #borrar-cumplimiento) { background: #1565c0; }
+:is(#borrar-agenda, #borrar-cumplimiento):hover:not(:disabled) { background: #0d47a1; }
 #estado-agenda:empty { display: none; }
 
 #carga-exitosa {
@@ -314,6 +314,9 @@ h1 {
   font-size: 18px;
 }
 
+.cabecera-observacion { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#cerrar-cumplimiento { width: 40px; height: 40px; padding: 0; font-size: 24px; line-height: 1; }
+
 #texto-observacion {
   min-height: 2.5rem;
   padding: 12px;
@@ -332,6 +335,20 @@ h1 {
 #cumplimiento-observacion {
   margin-bottom: 16px;
 }
+
+.acciones-cumplimiento { display: flex; flex-wrap: wrap; gap: 8px; }
+#estado-cumplimiento:empty { display: none; }
+
+.insignia-cumplimiento {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.insignia-cumplimiento[data-estado="si"] { background: #166534; }
+.insignia-cumplimiento[data-estado="no"] { background: #b82424; }
 
 #reagendamiento-observacion {
   margin-top: 12px;

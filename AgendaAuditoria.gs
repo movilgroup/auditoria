@@ -299,15 +299,13 @@ function consultarAgendaAuditoria_(cuenta, fecha, filtros = {}) {
     if (isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== fecha) throw new Error("datos");
   }
   const propiedades = PropertiesService.getScriptProperties();
-  const planilla = propiedades.getProperty("AGENDA_PLANILLA_ID")?.trim() || PLANILLA_AGENDA_PREDETERMINADA;
   const alcance = alcanceVendedores_(cuenta, { equipos: propiedades.getProperty("AUDITORIA_EQUIPOS_URL") });
   const vendedores = alcance ? new Set(alcance) : null;
   const supervisorFiltro = cuenta.rol === "gerencia"
     ? normalizarNombreAuditoria_(campoAgenda_(filtros.supervisor, 200)) : "";
   const vendedorFiltro = cuenta.rol === "gerencia"
     ? normalizarNombreAuditoria_(campoAgenda_(filtros.vendedor, 200)) : "";
-  const hoja = SpreadsheetApp.openById(planilla).getSheetByName("Planificacion");
-  if (!hoja) throw new Error("planilla");
+  const hoja = hojaConsultaAgenda_(propiedades);
   const total = hoja.getLastRow();
   if (total < 2) return [];
   const [encabezados, ...filas] = hoja.getRange(1, 1, total, 20).getValues();
@@ -325,7 +323,7 @@ function consultarAgendaAuditoria_(cuenta, fecha, filtros = {}) {
     const nombreProspecto = String(fila[15] ?? "").trim();
     const estado = String(fila[10] ?? "");
     return [{
-      vendedor, fecha: fechaAgenda, tipo,
+      id: String(fila[9] ?? "").trim(), vendedor, fecha: fechaAgenda, tipo,
       detalle: tipo === "prospecto" ? nombreProspecto : [fila[6], fila[7]].filter(Boolean).join(" — "),
       codigoPsr: String(fila[5] ?? ""),
       nombrePsr: String(fila[6] ?? ""),
@@ -337,6 +335,58 @@ function consultarAgendaAuditoria_(cuenta, fecha, filtros = {}) {
       observacion: String(fila[11] ?? "")
     }];
   }).sort((a, b) => b.fecha.localeCompare(a.fecha));
+}
+
+function hojaConsultaAgenda_(propiedades) {
+  const planilla = propiedades.getProperty("AGENDA_PLANILLA_ID")?.trim() || PLANILLA_AGENDA_PREDETERMINADA;
+  const hoja = SpreadsheetApp.openById(planilla).getSheetByName("Planificacion");
+  if (!hoja) throw new Error("planilla");
+  return hoja;
+}
+
+function actualizarCumplimientoAgenda_(cuenta, solicitud) {
+  if (!["gerencia", "supervisor"].includes(cuenta.rol)) throw new Error("permisos");
+  const id = campoAgenda_(solicitud.id, 120);
+  const { cumplio, fechaReagendar } = solicitud;
+  if (!id || !["si", "no"].includes(cumplio)) throw new Error("datos");
+  if (cumplio === "no") {
+    if (typeof fechaReagendar !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fechaReagendar)) throw new Error("datos");
+    const dia = new Date(fechaReagendar + "T00:00:00Z");
+    if (isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== fechaReagendar) throw new Error("datos");
+  }
+
+  const propiedades = PropertiesService.getScriptProperties();
+  const alcance = alcanceVendedores_(cuenta, { equipos: propiedades.getProperty("AUDITORIA_EQUIPOS_URL") });
+  const hoja = hojaConsultaAgenda_(propiedades);
+  const bloqueo = LockService.getScriptLock();
+  bloqueo.waitLock(10000);
+  try {
+    const encabezados = hoja.getRange(1, 1, 1, 14).getValues()[0];
+    if (!ENCABEZADOS_AGENDA.slice(0, 14).every((titulo, i) => encabezados[i] === titulo)) throw new Error("planilla");
+    const total = hoja.getLastRow();
+    const coincidencias = total > 1
+      ? hoja.getRange(2, 10, total - 1, 1).createTextFinder(id).matchEntireCell(true).matchCase(true).findAll()
+      : [];
+    if (coincidencias.length !== 1) throw new Error("registroAgenda");
+    const numeroFila = coincidencias[0].getRow();
+    const fila = hoja.getRange(numeroFila, 1, 1, 14).getValues()[0];
+    const vendedor = normalizarNombreAuditoria_(fila[2]);
+    if (!vendedor || (alcance && !alcance.includes(vendedor))) throw new Error("registroAgenda");
+
+    const estado = cumplio === "si" ? "Si" : "No";
+    const agenda = cumplio === "no" ? Utilities.parseDate(fechaReagendar, ZONA_AGENDA, "yyyy-MM-dd") : fila[12];
+    const observacion = hoja.getRange(numeroFila, 12).getFormula()
+      || (typeof fila[11] === "string" ? textoAgenda_(fila[11]) : fila[11]);
+    hoja.getRange(numeroFila, 11, 1, 4).setValues([[estado, observacion, agenda, new Date()]]);
+    SpreadsheetApp.flush();
+    return {
+      ok: true, estado,
+      fecha: normalizarFechaConsulta_(agenda) || normalizarFechaConsulta_(fila[0]),
+      fechaReagendar: cumplio === "no" ? fechaReagendar : ""
+    };
+  } finally {
+    bloqueo.releaseLock();
+  }
 }
 
 function normalizarFechaConsulta_(valor) {

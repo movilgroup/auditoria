@@ -198,6 +198,14 @@
     --ancho-escritorio: 72rem;
   }
 
+  .pagina-agenda main {
+    width: 100%;
+    min-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
   .box,
   .container-app {
     --ancho-escritorio: 55rem;
@@ -308,8 +316,8 @@
 }
 
 @media (min-width: 64rem) {
-  :is(.pagina-consulta-agenda, .pagina-menu-planificacion).auditoria-con-barra main {
-    min-height: calc(100dvh - var(--alto-perfil-auditoria) - 48px);
+  .pagina-agenda.auditoria-con-barra main {
+    min-height: calc(100dvh - var(--alto-perfil-auditoria));
   }
 
   .acciones-consulta {

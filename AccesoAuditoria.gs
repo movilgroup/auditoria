@@ -13,6 +13,8 @@ function responderAcceso_(accion, solicitud) {
     } else if (accion === "asignarAgenda") {
       const cuenta = cuentaDeSesion_(solicitud.token);
       respuesta = asignarAgenda_(cuenta, solicitud.registros);
+    } else if (accion === "actualizarCumplimientoAgenda") {
+      respuesta = actualizarCumplimientoAgenda_(cuentaDeSesion_(solicitud.token), solicitud);
     } else if (["sesion", "equipo", "alcance", "consultaAgenda", "filtrosAgenda"].includes(accion)) {
       const cuenta = cuentaDeSesion_(solicitud.token);
       respuesta = { perfil: { nombre: cuenta.nombre, rol: cuenta.rol, auditoria: cuenta.auditoria } };
@@ -52,7 +54,7 @@ function responderAcceso_(accion, solicitud) {
   } catch (error) {
     const conocidos = ["credenciales", "intentos", "permisos", "sesion", "configuracion", "datos", "padronEquipo",
       "smaxDatos", "smaxConfiguracion", "smaxServicio", "smaxToken", "smaxEsquema", "smaxSinIds", "smaxConexion",
-      "smaxSql", "smaxRespuesta"];
+      "smaxSql", "smaxRespuesta", "registroAgenda"];
     respuesta = { error: conocidos.includes(error.message) || /^smaxHttp:[1-5]\d{2}$/.test(error.message)
       ? error.message : "servicio" };
   }

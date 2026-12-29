@@ -8,6 +8,136 @@
   min-width: 0;
 }
 
+.barra-escritorio-auditoria,
+.usuario-escritorio-auditoria,
+.titulo-inicio-escritorio,
+.marca-inicio-escritorio {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  body.auditoria-con-barra {
+    --ancho-barra-auditoria: 13.5rem;
+    --alto-perfil-auditoria: 4.75rem;
+    box-sizing: border-box;
+    padding-inline-start: var(--ancho-barra-auditoria);
+    padding-block-start: var(--alto-perfil-auditoria);
+  }
+
+  .auditoria-con-barra > main > :is(.logo, #cabecera-menu) {
+    display: none;
+  }
+
+  .barra-escritorio-auditoria:not([hidden]) {
+    position: fixed;
+    z-index: 5;
+    inset: 0 auto 0 0;
+    box-sizing: border-box;
+    width: var(--ancho-barra-auditoria);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 18px 16px;
+    overflow-y: auto;
+    background: #151515;
+    border-right: 1px solid #383838;
+    color: #fff;
+    font: 14px/1.4 Arial, sans-serif;
+  }
+
+  .marca-escritorio-auditoria { align-self: start; }
+  .marca-escritorio-auditoria img { display: block; object-fit: contain; }
+
+  .usuario-escritorio-auditoria:not([hidden]) {
+    position: absolute;
+    inset: 12px 18px auto auto;
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+    max-width: 18rem;
+    color: #fff;
+    font: bold 14px/1.35 Arial, sans-serif;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .usuario-escritorio-auditoria svg {
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    padding: 7px;
+    border-radius: 50%;
+    background: #333;
+  }
+
+  .auditoria-con-barra .container-box:has(#inicio:not([hidden])) {
+    width: 100%;
+    min-height: calc(100dvh - var(--alto-perfil-auditoria));
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .auditoria-con-barra #inicio:not([hidden]) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .auditoria-con-barra #inicio > nav,
+  .auditoria-con-barra .titulo-inicio-movil { display: none; }
+
+  .auditoria-con-barra .titulo-inicio-escritorio { display: inline; }
+
+  .auditoria-con-barra .marca-inicio-escritorio {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    gap: 14px;
+    padding: 20px 0;
+  }
+
+  .marca-inicio-escritorio img {
+    width: min(360px, 100%);
+    height: auto;
+  }
+
+  .marca-inicio-escritorio p { margin: 0; font-size: 20px; }
+
+  .barra-escritorio-auditoria nav {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+  }
+
+  .barra-escritorio-auditoria nav a:not([hidden]),
+  .salir-escritorio-auditoria {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .barra-escritorio-auditoria nav a[hidden] { display: none; }
+  .barra-escritorio-auditoria nav a:hover { background: #2b2b2b; }
+  .barra-escritorio-auditoria nav a[aria-current="page"] { background: #b82424; font-weight: bold; }
+
+  .salir-escritorio-auditoria {
+    margin-top: auto;
+    align-self: stretch;
+    border: 1px solid #555;
+    background: #222;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .salir-escritorio-auditoria:hover { background: #333; }
+  .barra-escritorio-auditoria :focus-visible { outline: 2px solid #ff8181; outline-offset: 2px; }
+}
+
 @media (min-width: 48rem) {
   .container-box,
   .box,

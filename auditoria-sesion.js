@@ -2,6 +2,19 @@ const sesionAuditoria = (() => {
   const claveSesion = "auditoria.token";
   const url = window.AUDITORIA_AGENDA_URL;
   const configurada = typeof url === "string" && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url);
+  const pantallaEscritorio = window.matchMedia("(min-width: 64rem)");
+  let perfilEscritorio = null;
+  let moduloEscritorio;
+
+  function actualizarEscritorio(perfil) {
+    perfilEscritorio = perfil;
+    if (!moduloEscritorio && (!perfil || !pantallaEscritorio.matches)) return;
+    moduloEscritorio ??= import("./escritorio-auditoria.js");
+    void moduloEscritorio.then(({ mostrarEscritorio }) => mostrarEscritorio(perfilEscritorio))
+      .catch(() => { moduloEscritorio = undefined; });
+  }
+
+  pantallaEscritorio.addEventListener("change", () => actualizarEscritorio(perfilEscritorio));
 
   async function solicitar(accion, datos = {}) {
     if (!configurada) return { error: "configuracion" };
@@ -48,7 +61,10 @@ const sesionAuditoria = (() => {
     token: () => sessionStorage.getItem(claveSesion),
     async ingresar(usuario, clave) {
       const resultado = await solicitar("ingresar", { usuario, clave });
-      if (resultado.token) sessionStorage.setItem(claveSesion, resultado.token);
+      if (resultado.token) {
+        sessionStorage.setItem(claveSesion, resultado.token);
+        actualizarEscritorio(resultado.perfil);
+      }
       return resultado;
     },
     normalizarNombre,
@@ -110,12 +126,16 @@ const sesionAuditoria = (() => {
       const resultado = await solicitar(accion, { ...datos, token });
       if (["sesion", "permisos"].includes(resultado.error) && sessionStorage.getItem(claveSesion) === token) {
         sessionStorage.removeItem(claveSesion);
+        actualizarEscritorio(null);
+      } else if (resultado.perfil && sessionStorage.getItem(claveSesion) === token) {
+        actualizarEscritorio(resultado.perfil);
       }
       return resultado;
     },
     async salir() {
       const token = sessionStorage.getItem(claveSesion);
       sessionStorage.removeItem(claveSesion);
+      actualizarEscritorio(null);
       if (token) await solicitar("salir", { token });
     }
   };

@@ -267,12 +267,16 @@
     #estado-smax, #estado-formulario-smax { text-align: left; }
     #estado-smax:empty, #estado-formulario-smax:empty { display: none; }
     #ultimos-smax { margin: 20px 0; text-align: left; }
-    .tabla-smax { margin-inline: 3px; overflow-x: auto; border: 1px solid #555; border-radius: 10px; }
-    .tabla-smax table { width: 100%; min-width: 42rem; border-collapse: collapse; font-size: 11px; }
-    .tabla-smax th, .tabla-smax td { padding: 6px 8px; vertical-align: middle; text-align: left; }
-    .tabla-smax th { background: #303030; }
+    .tabla-smax { margin-inline: 1px; overflow-x: auto; border: 1px solid #555; border-radius: 10px; }
+    .tabla-smax table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 11px; }
+    .tabla-smax th, .tabla-smax td { padding: 4px 6px; vertical-align: middle; text-align: left; }
+    .tabla-smax th { background: #303030; white-space: nowrap; }
     .tabla-smax td { border-top: 1px solid #555; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .estado-reclamo-smax { display: inline-block; padding: 5px 9px; border-radius: 4px; font-weight: bold; white-space: nowrap; }
+    .tabla-smax :is(th, td):is(:first-child, :nth-last-child(2), :nth-last-child(3), :last-child) {
+      width: 1%;
+      white-space: nowrap;
+    }
+    .estado-reclamo-smax { display: inline-block; padding: 4px 6px; border-radius: 4px; font-weight: bold; white-space: nowrap; }
     .estado-reclamo-smax[data-estado="En proceso"] { background: #ffcf33; color: #111; }
     .estado-reclamo-smax[data-estado="Terminado"] { background: #18723b; color: #fff; }
     .estado-reclamo-smax[data-estado="Sin cierre"] { background: #595959; color: #fff; }
@@ -282,7 +286,7 @@
     [hidden] { display: none !important; }
 
   </style>
-  <link rel="stylesheet" href="auditoria-responsive.css?v=smax-historial">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=menu-escritorio">
 </head>
 
 <body>
@@ -317,7 +321,10 @@
     </section>
 
     <section id="inicio" aria-labelledby="titulo-inicio" hidden>
-      <h1 id="titulo-inicio" tabindex="-1">Menú principal</h1>
+      <h1 id="titulo-inicio" tabindex="-1">
+        <span class="titulo-inicio-movil">Menú principal</span>
+        <span class="titulo-inicio-escritorio">MovilGroup S.R.L.</span>
+      </h1>
       <nav class="opciones" aria-label="Secciones">
         <a class="btn-claro" href="#auditorias">Auditorías</a>
         <a class="btn-claro" href="Lotes.html">Lotes</a>
@@ -325,6 +332,10 @@
         <a class="btn-claro" href="planificacion.html">Planificación</a>
         <a id="acceso-smax" class="btn-claro" href="#reclamos-smax" hidden>SMAX</a>
       </nav>
+      <div class="marca-inicio-escritorio">
+        <img src="logo-movilgroup-claro.png" alt="MovilGroup y Claro Agente Oficial">
+        <p>Sistema de Gestión</p>
+      </div>
     </section>
     <section id="reclamos-smax" aria-labelledby="titulo-smax" hidden>
       <h1 id="titulo-smax" tabindex="-1">Reclamos SMAX</h1>
@@ -515,7 +526,7 @@
   </main>
 
   <script src="agenda-config.js"></script>
-  <script src="auditoria-sesion.js"></script>
+  <script src="auditoria-sesion.js?v=menu-escritorio"></script>
   <script src="smax.js?v=smax-filtros"></script>
   <script>
     const ingreso = document.getElementById("ingreso");

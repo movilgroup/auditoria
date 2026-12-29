@@ -9,7 +9,7 @@ const sesionAuditoria = (() => {
   function actualizarEscritorio(perfil) {
     perfilEscritorio = perfil;
     if (!moduloEscritorio && (!perfil || !pantallaEscritorio.matches)) return;
-    moduloEscritorio ??= import("./escritorio-auditoria.js");
+    moduloEscritorio ??= import("./escritorio-auditoria.js?v=cabecera-escritorio");
     void moduloEscritorio.then(({ mostrarEscritorio }) => mostrarEscritorio(perfilEscritorio))
       .catch(() => { moduloEscritorio = undefined; });
   }

@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#000000">
   <title>Consulta de agenda</title>
   <link rel="icon" href="logo_movil.png" type="image/png">
-  <link rel="stylesheet" href="planificacion.css?v=obs-cumplimiento">
+  <link rel="stylesheet" href="planificacion.css?v=menu-planificacion">
   <link rel="stylesheet" href="loader-auditoria.css">
-  <link rel="stylesheet" href="auditoria-responsive.css?v=menu-escritorio">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=menu-planificacion">
 </head>
-<body class="pagina-agenda">
+<body class="pagina-agenda pagina-consulta-agenda">
   <div id="loader" role="status" aria-label="Consultando agenda" hidden>
     <div class="logo-loader">
       <img src="logo_claro-removebg-preview.png" class="logo-base" alt="">
@@ -68,8 +68,10 @@
           <tbody id="resultados-consulta"></tbody>
         </table>
       </div>
-      <a class="btn btn-menu" href="planificacion.html">Volver</a>
     </form>
+    <footer class="pie-consulta-agenda">
+      <a class="btn btn-menu" href="index.html">Menú</a>
+    </footer>
   </main>
   <dialog id="observacion-agenda" aria-labelledby="titulo-observacion">
     <h2 id="titulo-observacion">Observación</h2>
@@ -102,7 +104,7 @@
     </button>
   </template>
   <script src="agenda-config.js"></script>
-  <script src="auditoria-sesion.js?v=menu-escritorio"></script>
+  <script src="auditoria-sesion.js?v=cabecera-escritorio"></script>
   <script src="listado-planificacion.js?v=obs-cumplimiento"></script>
   <script>
     if (!sesionAuditoria.configurada) {

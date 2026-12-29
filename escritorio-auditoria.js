@@ -28,7 +28,7 @@ function crearBarra() {
   barra.setAttribute("aria-label", "Auditoría");
   barra.innerHTML = `
     <a class="marca-escritorio-auditoria" href="index.html#inicio" aria-label="Inicio de Auditoría">
-      <img src="logo_claro-removebg-preview.png" alt="Claro" width="58" height="58">
+      <img src="logo_claro-removebg-preview.png" alt="Claro" width="56" height="56">
     </a>
     <nav aria-label="Menú lateral"></nav>
     <button type="button" class="salir-escritorio-auditoria">Cerrar sesión</button>
@@ -36,11 +36,11 @@ function crearBarra() {
   perfilVisual = document.createElement("div");
   perfilVisual.className = "usuario-escritorio-auditoria";
   perfilVisual.innerHTML = `
+      <span></span>
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="8" r="3.5"/>
         <path d="M4.5 20v-1.5a4 4 0 0 1 4-4h7a4 4 0 0 1 4 4V20"/>
       </svg>
-      <span></span>
   `;
   const menu = barra.querySelector("nav");
   enlaces = secciones.map(seccion => {

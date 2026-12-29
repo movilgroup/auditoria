@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#000000">
   <title>Agendar</title>
   <link rel="icon" href="logo_movil.png" type="image/png">
-  <link rel="stylesheet" href="planificacion.css?v=acciones-agendar">
+  <link rel="stylesheet" href="planificacion.css?v=menu-planificacion">
   <link rel="stylesheet" href="loader-auditoria.css">
-  <link rel="stylesheet" href="auditoria-responsive.css?v=menu-escritorio">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=menu-planificacion">
 </head>
 <body class="pagina-agenda">
   <div id="loader" role="status" aria-label="Cargando caminantes y PSR">
@@ -21,15 +21,22 @@
     <img class="logo" src="logo_claro-removebg-preview.png" alt="Claro">
     <h1>Agendar</h1>
     <form class="controles formulario-agenda formulario-agenda-agendar" method="post" autocomplete="off">
-      <div class="campo fecha-asignacion">
-        <label for="fecha-agenda">Fecha</label>
-        <div class="selector-fecha">
-          <input id="fecha-agenda" type="text" placeholder="dd/mm/aaaa" maxlength="10" required>
-          <label class="calendario-fecha">
-            <span aria-hidden="true">📅</span>
-            <input id="calendario-agenda" name="fecha" type="date" aria-label="Elegir fecha en el calendario">
-          </label>
+      <div class="controles datos-asignacion">
+        <div class="campo">
+          <label for="fecha-agenda">Fecha</label>
+          <div class="selector-fecha">
+            <input id="fecha-agenda" type="text" placeholder="dd/mm/aaaa" maxlength="10" required>
+            <label class="calendario-fecha">
+              <span aria-hidden="true">📅</span>
+              <input id="calendario-agenda" name="fecha" type="date" aria-label="Elegir fecha en el calendario">
+            </label>
+          </div>
         </div>
+        <fieldset id="tipos-agenda" class="detalle-agenda opciones-agenda">
+          <legend>Tipo de registro</legend>
+          <label class="opcion-agenda"><input type="radio" name="tipo" value="prospecto" required> Prospecto</label>
+          <label class="opcion-agenda"><input type="radio" name="tipo" value="tarea" required> Tarea</label>
+        </fieldset>
       </div>
       <div class="controles equipo-asignacion">
         <div class="campo filtro-consulta" hidden>
@@ -47,11 +54,6 @@
           <p id="estado-vendedores" role="status">Cargando vendedores…</p>
         </div>
       </div>
-      <fieldset id="tipos-agenda" class="detalle-agenda opciones-agenda">
-        <legend>Tipo de registro</legend>
-        <label class="opcion-agenda"><input type="radio" name="tipo" value="prospecto" required> Prospecto</label>
-        <label class="opcion-agenda"><input type="radio" name="tipo" value="tarea" required> Tarea</label>
-      </fieldset>
       <fieldset id="prospecto" class="controles detalle-agenda" hidden disabled>
         <legend>Prospecto</legend>
         <div class="campo">
@@ -116,7 +118,7 @@
     <form method="dialog"><button type="submit" autofocus>Aceptar</button></form>
   </dialog>
   <script src="agenda-config.js"></script>
-  <script src="auditoria-sesion.js?v=menu-escritorio"></script>
+  <script src="auditoria-sesion.js?v=cabecera-escritorio"></script>
   <script>
     const fechaAgenda = document.getElementById("fecha-agenda");
     const calendarioAgenda = document.getElementById("calendario-agenda");

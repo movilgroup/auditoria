@@ -10,7 +10,6 @@
 
 .barra-escritorio-auditoria,
 .usuario-escritorio-auditoria,
-.titulo-inicio-escritorio,
 .marca-inicio-escritorio {
   display: none;
 }
@@ -18,10 +17,20 @@
 @media (min-width: 64rem) {
   body.auditoria-con-barra {
     --ancho-barra-auditoria: 13.5rem;
-    --alto-perfil-auditoria: 4.75rem;
+    --alto-perfil-auditoria: 3.75rem;
     box-sizing: border-box;
     padding-inline-start: var(--ancho-barra-auditoria);
     padding-block-start: var(--alto-perfil-auditoria);
+  }
+
+  body.auditoria-con-barra::before {
+    content: "";
+    position: fixed;
+    z-index: 4;
+    inset: 0 0 auto var(--ancho-barra-auditoria);
+    height: var(--alto-perfil-auditoria);
+    background: #151515;
+    border-bottom: 1px solid #383838;
   }
 
   .auditoria-con-barra > main > :is(.logo, #cabecera-menu) {
@@ -45,15 +54,17 @@
     font: 14px/1.4 Arial, sans-serif;
   }
 
-  .marca-escritorio-auditoria { align-self: start; }
+  .marca-escritorio-auditoria { align-self: center; }
   .marca-escritorio-auditoria img { display: block; object-fit: contain; }
 
   .usuario-escritorio-auditoria:not([hidden]) {
-    position: absolute;
+    position: fixed;
+    z-index: 6;
     inset: 12px 18px auto auto;
     display: grid;
-    justify-items: end;
-    gap: 3px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
     max-width: 18rem;
     color: #fff;
     font: bold 14px/1.35 Arial, sans-serif;
@@ -70,6 +81,22 @@
     background: #333;
   }
 
+  .auditoria-con-barra :is(#titulo-auditorias, #titulo-smax, main > h1, .box > #titulo, .container-app > #titulo) {
+    position: fixed;
+    z-index: 6;
+    inset: 12px auto auto calc(var(--ancho-barra-auditoria) + 18px);
+    max-width: calc(100% - var(--ancho-barra-auditoria) - 21rem);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: transparent;
+    color: #fff;
+    font: bold 20px/36px Arial, sans-serif;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .auditoria-con-barra .container-box:has(#inicio:not([hidden])) {
     width: 100%;
     min-height: calc(100dvh - var(--alto-perfil-auditoria));
@@ -84,10 +111,16 @@
     flex-direction: column;
   }
 
-  .auditoria-con-barra #inicio > nav,
-  .auditoria-con-barra .titulo-inicio-movil { display: none; }
+  .auditoria-con-barra #inicio > nav { display: none; }
 
-  .auditoria-con-barra .titulo-inicio-escritorio { display: inline; }
+  .auditoria-con-barra #titulo-inicio {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 
   .auditoria-con-barra .marca-inicio-escritorio {
     display: grid;
@@ -225,9 +258,13 @@
     font-size: 14px;
   }
 
-  .pagina-agenda nav.controles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .opciones-planificacion {
+    flex-direction: row;
+    justify-content: center;
+    max-width: none;
   }
+
+  .opciones-planificacion > a { min-width: 8rem; }
 
   .pagina-agenda #consulta-agenda {
     grid-template-columns: minmax(0, 20rem) auto;
@@ -242,11 +279,10 @@
     grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.15fr)) auto;
   }
 
-  #consulta-agenda > :is(#estado-consulta, #estado-filtros, .tabla-consulta, .btn-menu) {
+  #consulta-agenda > :is(#estado-consulta, #estado-filtros, .tabla-consulta) {
     grid-column: 1 / -1;
   }
 
-  #consulta-agenda > .btn-menu,
   .acciones-consulta > #buscar {
     justify-self: start;
     min-width: 8rem;
@@ -258,7 +294,7 @@
     gap: 16px;
   }
 
-  .formulario-agenda-agendar > :not(.fecha-asignacion, .equipo-asignacion) {
+  .formulario-agenda-agendar > :not(.datos-asignacion, .equipo-asignacion) {
     grid-column: 1 / -1;
   }
 
@@ -272,14 +308,17 @@
 }
 
 @media (min-width: 64rem) {
+  :is(.pagina-consulta-agenda, .pagina-menu-planificacion).auditoria-con-barra main {
+    min-height: calc(100dvh - var(--alto-perfil-auditoria) - 48px);
+  }
+
   .acciones-consulta {
     display: flex;
     flex-wrap: wrap;
   }
 
   #inicio .opciones,
-  #categorias,
-  .pagina-agenda nav.controles {
+  #categorias {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 

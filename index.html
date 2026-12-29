@@ -20,6 +20,9 @@
       font-family: Arial, sans-serif;
     }
 
+    body:has(#ingreso:not([hidden])) { background: #111; }
+    .container-box:has(#ingreso:not([hidden])) { border-color: transparent; }
+
     .container-box {
       max-width: 480px;
       min-height: 100vh;
@@ -152,7 +155,7 @@
     .tabla-conteos-auditorias :is(th, td):last-child { text-align: right; }
     .detalle-tablero-auditorias { display: grid; gap: 12px; align-items: start; }
     .detalle-tablero-auditorias .tabla-auditorias { font-size: 14px; background: #1e1e1e; }
-    .tipo-auditoria { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #343434; color: #eee; overflow-wrap: anywhere; }
+    .tipo-auditoria { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #343434; color: #eee; font-size: 12px; overflow-wrap: anywhere; }
     .tipo-auditoria[data-tipo="auditoria"] { background: #24496a; color: #d4edff; }
     .tipo-auditoria[data-tipo="acompanamiento"] { background: #154638; color: #c6f8da; }
     .tipo-auditoria[data-tipo="clausurado"] { background: #63252d; color: #ffd5dc; }
@@ -160,12 +163,6 @@
     @media (min-width: 48rem) {
       #filtros-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, .65fr)) repeat(2, minmax(0, 1.25fr)); }
       .detalle-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (min-width: 64rem) {
-      .cabecera-tablero-auditorias {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-        align-items: center;
-      }
     }
     #estado-tablero-auditorias:empty { display: none; }
 
@@ -286,7 +283,7 @@
     [hidden] { display: none !important; }
 
   </style>
-  <link rel="stylesheet" href="auditoria-responsive.css?v=menu-escritorio">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=cabecera-escritorio">
 </head>
 
 <body>
@@ -321,10 +318,7 @@
     </section>
 
     <section id="inicio" aria-labelledby="titulo-inicio" hidden>
-      <h1 id="titulo-inicio" tabindex="-1">
-        <span class="titulo-inicio-movil">Menú principal</span>
-        <span class="titulo-inicio-escritorio">MovilGroup S.R.L.</span>
-      </h1>
+      <h1 id="titulo-inicio" tabindex="-1">Menú principal</h1>
       <nav class="opciones" aria-label="Secciones">
         <a class="btn-claro" href="#auditorias">Auditorías</a>
         <a class="btn-claro" href="Lotes.html">Lotes</a>
@@ -333,7 +327,7 @@
         <a id="acceso-smax" class="btn-claro" href="#reclamos-smax" hidden>SMAX</a>
       </nav>
       <div class="marca-inicio-escritorio">
-        <img src="logo-movilgroup-claro.png" alt="MovilGroup y Claro Agente Oficial">
+        <img src="logo-movilgroup-inicio.png" alt="MovilGroup">
         <p>Sistema de Gestión</p>
       </div>
     </section>
@@ -526,7 +520,7 @@
   </main>
 
   <script src="agenda-config.js"></script>
-  <script src="auditoria-sesion.js?v=menu-escritorio"></script>
+  <script src="auditoria-sesion.js?v=cabecera-escritorio"></script>
   <script src="smax.js?v=smax-filtros"></script>
   <script>
     const ingreso = document.getElementById("ingreso");
@@ -614,8 +608,6 @@
       desgloseAuditorias = respuesta.desglose;
       ultimasAuditorias = Array.isArray(respuesta.ultimas) ? respuesta.ultimas : null;
       const registros = [...desgloseAuditorias, ...(ultimasAuditorias ?? [])];
-      const supervisores = [...new Set(registros.map(fila => fila.supervisor))]
-        .sort((a, b) => a.localeCompare(b, "es"));
       const fechaArgentina = new Intl.DateTimeFormat("es-AR", {
         year: "numeric", month: "2-digit", timeZone: "America/Argentina/Buenos_Aires"
       });
@@ -630,39 +622,51 @@
       cargarOpcionesTablero(mesTablero, meses, mes => nombreMes.format(new Date(`2000-${mes}-01T00:00:00Z`)));
       anioTablero.value = anioActual;
       mesTablero.value = mesActual;
-      cargarOpcionesTablero(supervisorTablero, supervisores);
+      supervisorTablero.value = "";
       vendedorTablero.value = "";
-      actualizarVendedoresTablero();
+      actualizarSupervisoresTablero();
       filtrosTablero.hidden = false;
       panelesVendedores.hidden = false;
       filtrarTableroAuditorias();
     }
 
     function cargarOpcionesTablero(selector, valores, etiqueta = valor => valor) {
+      const anterior = selector.value;
       selector.replaceChildren(new Option("Todos", ""), ...valores.map(valor => new Option(etiqueta(valor), valor)));
+      if (valores.includes(anterior)) selector.value = anterior;
       selector.disabled = !valores.length;
     }
 
+    function coincidePeriodoTablero({ mes }) {
+      return (!anioTablero.value || mes.slice(0, 4) === anioTablero.value)
+        && (!mesTablero.value || mes.slice(5, 7) === mesTablero.value);
+    }
+
+    function registrosDelPeriodoTablero() {
+      return [...desgloseAuditorias, ...(ultimasAuditorias ?? [])].filter(coincidePeriodoTablero);
+    }
+
+    function actualizarSupervisoresTablero() {
+      const supervisores = [...new Set(registrosDelPeriodoTablero().map(fila => fila.supervisor))]
+        .sort((a, b) => a.localeCompare(b, "es"));
+      cargarOpcionesTablero(supervisorTablero, supervisores);
+      actualizarVendedoresTablero();
+    }
+
     function actualizarVendedoresTablero() {
-      const vendedorAnterior = vendedorTablero.value;
       const supervisorElegido = supervisorTablero.value;
-      const vendedores = [...new Set([...desgloseAuditorias, ...(ultimasAuditorias ?? [])]
+      const vendedores = [...new Set(registrosDelPeriodoTablero()
         .filter(fila => !supervisorElegido || fila.supervisor === supervisorElegido)
         .map(fila => fila.vendedor).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
       cargarOpcionesTablero(vendedorTablero, vendedores);
-      if (vendedores.includes(vendedorAnterior)) vendedorTablero.value = vendedorAnterior;
     }
 
     function filtrarTableroAuditorias() {
-      const anioElegido = anioTablero.value;
-      const mesElegido = mesTablero.value;
       const supervisorElegido = supervisorTablero.value;
       const vendedorElegido = vendedorTablero.value;
-      const coincide = ({ supervisor, vendedor, mes }) =>
-        (!anioElegido || mes.slice(0, 4) === anioElegido)
-        && (!mesElegido || mes.slice(5, 7) === mesElegido)
-        && (!supervisorElegido || supervisor === supervisorElegido)
-        && (!vendedorElegido || vendedor === vendedorElegido);
+      const coincide = fila => coincidePeriodoTablero(fila)
+        && (!supervisorElegido || fila.supervisor === supervisorElegido)
+        && (!vendedorElegido || fila.vendedor === vendedorElegido);
       const porSupervisor = new Map();
       const porVendedor = new Map();
       for (const { supervisor, vendedor, cantidad } of desgloseAuditorias.filter(coincide)) {
@@ -675,6 +679,8 @@
       mostrarUltimasAuditorias(ultimasAuditorias?.filter(coincide));
     }
 
+    anioTablero.addEventListener("change", actualizarSupervisoresTablero);
+    mesTablero.addEventListener("change", actualizarSupervisoresTablero);
     supervisorTablero.addEventListener("change", actualizarVendedoresTablero);
     filtrosTablero.addEventListener("change", filtrarTableroAuditorias);
 

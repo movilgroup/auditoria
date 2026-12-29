@@ -69,6 +69,23 @@ h1 {
   background: #444;
 }
 
+.opciones-planificacion {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  max-width: 19rem;
+  margin: auto;
+}
+
+.pagina-menu-planificacion main { display: flex; flex-direction: column; }
+.pagina-menu-planificacion .opciones-planificacion { width: 100%; }
+.pagina-consulta-agenda main { display: flex; flex-direction: column; }
+.pie-consulta-agenda { display: flex; justify-content: center; margin-top: auto; padding-top: 20px; }
+.pie-consulta-agenda > a { min-width: 8rem; }
+
+#tipos-agenda { box-sizing: border-box; }
+
 .formulario-agenda input:not([type="checkbox"], [type="radio"]),
 .formulario-agenda select,
 .formulario-agenda textarea {

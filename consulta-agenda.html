@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#000000">
   <title>Consulta de agenda</title>
   <link rel="icon" href="logo_movil.png" type="image/png">
-  <link rel="stylesheet" href="planificacion.css">
+  <link rel="stylesheet" href="planificacion.css?v=obs-cumplimiento">
   <link rel="stylesheet" href="loader-auditoria.css">
   <link rel="stylesheet" href="auditoria-responsive.css">
 </head>
@@ -75,6 +75,23 @@
     <h2 id="titulo-observacion">Observación</h2>
     <p id="texto-observacion"></p>
     <p><strong>Fecha de Reagendamiento:</strong> <span id="fecha-reagendar-observacion"></span></p>
+    <fieldset id="cumplimiento-observacion" class="detalle-agenda">
+      <legend>Cumplió</legend>
+      <div class="opciones-agenda">
+        <label class="opcion-agenda"><input type="radio" name="cumplio" value="si"> Sí</label>
+        <label class="opcion-agenda"><input type="radio" name="cumplio" value="no"> No</label>
+      </div>
+      <div id="reagendamiento-observacion" class="campo formulario-agenda" hidden>
+        <label for="nueva-fecha-observacion">Fecha</label>
+        <div class="selector-fecha">
+          <input id="nueva-fecha-observacion" type="text" placeholder="dd/mm/aaaa" maxlength="10" required>
+          <label class="calendario-fecha">
+            <span aria-hidden="true">📅</span>
+            <input id="calendario-observacion" type="date" aria-label="Elegir fecha de reagendamiento">
+          </label>
+        </div>
+      </div>
+    </fieldset>
     <form method="dialog"><button class="btn btn-menu" type="submit" autofocus>Cerrar</button></form>
   </dialog>
   <template id="boton-observacion">
@@ -86,7 +103,7 @@
   </template>
   <script src="agenda-config.js"></script>
   <script src="auditoria-sesion.js"></script>
-  <script src="listado-planificacion.js"></script>
+  <script src="listado-planificacion.js?v=obs-cumplimiento"></script>
   <script>
     if (!sesionAuditoria.configurada) {
       iniciarListadoPlanificacion();

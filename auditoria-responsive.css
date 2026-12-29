@@ -95,10 +95,6 @@
     font-size: 14px;
   }
 
-  .pagina-promociones .detalle-supervisor select {
-    max-width: 28rem;
-  }
-
   .pagina-agenda nav.controles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -136,13 +132,12 @@
     grid-column: 1 / -1;
   }
 
-  .formulario-agenda-agendar:has(#prospecto:not([hidden])):has(#tarea:not([hidden])) > :is(#prospecto, #tarea) {
-    grid-column: auto;
+  .acciones-agendar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .formulario-agenda-agendar > :is(#guardar-agenda, .btn-menu) {
-    justify-self: start;
-    min-width: 8rem;
+  #guardar-agenda {
+    grid-column: auto;
   }
 }
 
@@ -166,7 +161,7 @@
     column-gap: 24px;
   }
 
-  .pagina-promociones main > :is(.logo, h1, nav) {
+  .pagina-promociones main > :is(.logo, h1, .filtros-promociones, #estado-descarga-promociones, nav) {
     grid-column: 1 / -1;
   }
 

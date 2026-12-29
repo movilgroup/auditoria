@@ -53,7 +53,8 @@
 
     #usuario,
     #clave,
-    #supervisor-auditoria {
+    #supervisor-auditoria,
+    #filtros-tablero-auditorias select {
       border: 1px solid #666;
       border-radius: 10px;
       padding: 14px;
@@ -62,6 +63,8 @@
       font: inherit;
       color-scheme: dark;
     }
+
+    #usuario { text-transform: uppercase; }
 
     #estado-ingreso {
       margin: 0;
@@ -102,6 +105,69 @@
     .btn-menu:hover { background: #444; }
 
     #cerrar-sesion { flex-shrink: 0; }
+
+    #tablero-auditorias {
+      margin: 0 0 20px;
+      padding: 16px;
+      border: 1px solid #555;
+      border-radius: 10px;
+      text-align: left;
+    }
+
+    .cabecera-tablero-auditorias { display: grid; gap: 12px; }
+    .metricas-tablero-auditorias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .metrica-auditorias {
+      display: grid;
+      align-content: space-between;
+      gap: 4px;
+      padding: 10px;
+      border: 1px solid #555;
+      border-radius: 8px;
+      background: #222;
+    }
+    .metrica-auditorias h2 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+    .metrica-auditorias output { display: block; font-size: 26px; font-weight: bold; }
+    #filtros-tablero-auditorias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    #filtros-tablero-auditorias label { display: grid; gap: 6px; min-width: 0; }
+    #filtros-tablero-auditorias select { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px; font-size: 14px; }
+    #filtros-tablero-auditorias select:enabled:has(option:checked:not([value=""])) {
+      background: #b82424;
+      border-color: #b82424;
+      color: #fff;
+    }
+    #filtros-tablero-auditorias option { background: #222; color: #fff; }
+    .panel-tabla-auditorias {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid #555;
+      border-radius: 8px;
+      background: #1e1e1e;
+    }
+    .panel-tabla-auditorias > :is(h3, p) { margin: 0; font-size: 14px; }
+    .panel-tabla-auditorias > p { margin-top: 10px; }
+    #panel-conteos-supervisor, .detalle-tablero-auditorias { margin-top: 12px; }
+    .tabla-auditorias { width: 100%; margin-top: 12px; border-collapse: collapse; }
+    .tabla-auditorias :is(th, td) { padding: 8px; border-top: 1px solid #555; }
+    .tabla-auditorias tbody th { font-weight: normal; overflow-wrap: anywhere; }
+    .tabla-conteos-auditorias :is(th, td):last-child { text-align: right; }
+    .detalle-tablero-auditorias { display: grid; gap: 12px; align-items: start; }
+    .detalle-tablero-auditorias .tabla-auditorias { font-size: 14px; background: #1e1e1e; }
+    .tipo-auditoria { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #343434; color: #eee; overflow-wrap: anywhere; }
+    .tipo-auditoria[data-tipo="auditoria"] { background: #24496a; color: #d4edff; }
+    .tipo-auditoria[data-tipo="acompanamiento"] { background: #154638; color: #c6f8da; }
+    .tipo-auditoria[data-tipo="clausurado"] { background: #63252d; color: #ffd5dc; }
+    .tipo-auditoria[data-tipo="prospecto"] { background: #563b15; color: #ffe1a3; }
+    @media (min-width: 48rem) {
+      #filtros-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, .65fr)) repeat(2, minmax(0, 1.25fr)); }
+      .detalle-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 64rem) {
+      .cabecera-tablero-auditorias {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        align-items: center;
+      }
+    }
+    #estado-tablero-auditorias:empty { display: none; }
 
     #formulario-smax {
       display: grid;
@@ -201,8 +267,8 @@
     #estado-smax, #estado-formulario-smax { text-align: left; }
     #estado-smax:empty, #estado-formulario-smax:empty { display: none; }
     #ultimos-smax { margin: 20px 0; text-align: left; }
-    .tabla-smax { overflow-x: auto; border: 1px solid #555; border-radius: 10px; }
-    .tabla-smax table { width: 100%; min-width: 42rem; border-collapse: collapse; font-size: 12px; }
+    .tabla-smax { margin-inline: 3px; overflow-x: auto; border: 1px solid #555; border-radius: 10px; }
+    .tabla-smax table { width: 100%; min-width: 42rem; border-collapse: collapse; font-size: 11px; }
     .tabla-smax th, .tabla-smax td { padding: 6px 8px; vertical-align: middle; text-align: left; }
     .tabla-smax th { background: #303030; }
     .tabla-smax td { border-top: 1px solid #555; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -241,7 +307,7 @@
       <h1 id="titulo-ingreso">Iniciar sesión</h1>
       <form id="formulario-ingreso">
         <label for="usuario">Usuario</label>
-        <input id="usuario" type="text" autocomplete="off"
+        <input id="usuario" type="text" autocomplete="off" autocapitalize="characters"
                maxlength="120" aria-describedby="estado-ingreso" required>
         <label for="clave">Clave</label>
         <input id="clave" type="password" autocomplete="current-password" maxlength="256" required>
@@ -374,6 +440,63 @@
 
     <section id="auditorias" aria-labelledby="titulo-auditorias" hidden>
       <h1 id="titulo-auditorias" tabindex="-1">Auditorías</h1>
+      <section id="tablero-auditorias" aria-labelledby="titulo-tablero-auditorias" hidden>
+        <div id="loader-tablero-auditorias" class="loader-pantalla" role="status" aria-label="Cargando auditorías" hidden>
+          <div class="logo-loader">
+            <img src="logo_claro-removebg-preview.png" class="logo-base" alt="">
+            <img src="logo_claro-removebg-preview.png" class="logo-fill" alt="">
+          </div>
+        </div>
+        <div class="cabecera-tablero-auditorias">
+          <div class="metricas-tablero-auditorias">
+            <div class="metrica-auditorias">
+              <h2 id="titulo-tablero-auditorias">Cantidad de auditorías</h2>
+              <output id="total-auditorias" aria-labelledby="titulo-tablero-auditorias">—</output>
+            </div>
+            <div class="metrica-auditorias">
+              <h2 id="titulo-supervisores-activos">Supervisores activos</h2>
+              <output id="total-supervisores-activos" aria-labelledby="titulo-supervisores-activos">—</output>
+            </div>
+            <div class="metrica-auditorias">
+              <h2 id="titulo-vendedores-auditados">Vendedores auditados</h2>
+              <output id="total-vendedores-auditados" aria-labelledby="titulo-vendedores-auditados">—</output>
+            </div>
+          </div>
+          <div id="filtros-tablero-auditorias" aria-label="Filtros de auditorías" role="group" hidden>
+            <label>Año <select id="anio-tablero-auditorias"><option value="">Todos</option></select></label>
+            <label>Mes <select id="mes-tablero-auditorias"><option value="">Todos</option></select></label>
+            <label>Supervisor <select id="supervisor-tablero-auditorias"><option value="">Todos</option></select></label>
+            <label>Vendedor <select id="vendedor-tablero-auditorias"><option value="">Todos</option></select></label>
+          </div>
+        </div>
+        <p id="estado-tablero-auditorias" role="status"></p>
+        <section id="panel-conteos-supervisor" class="panel-tabla-auditorias" aria-labelledby="titulo-conteos-supervisor" hidden>
+          <h3 id="titulo-conteos-supervisor">Cantidad de auditorías</h3>
+          <table id="tabla-tablero-auditorias" class="tabla-auditorias tabla-conteos-auditorias" aria-label="Auditorías por supervisor" hidden>
+            <thead><tr><th scope="col">Supervisor</th><th scope="col">Cantidad</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p id="estado-conteos-supervisor" hidden>No hay auditorías para esta selección.</p>
+        </section>
+        <div id="paneles-vendedores-auditorias" class="detalle-tablero-auditorias" hidden>
+          <section class="panel-tabla-auditorias" aria-labelledby="titulo-conteos-vendedor">
+            <h3 id="titulo-conteos-vendedor">Cantidad de auditorías por vendedor</h3>
+            <table id="tabla-conteos-vendedor" class="tabla-auditorias tabla-conteos-auditorias" aria-label="Cantidad de auditorías por vendedor" hidden>
+              <thead><tr><th scope="col">Vendedor</th><th scope="col">Cantidad</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p id="estado-conteos-vendedor" hidden>No hay vendedores auditados para esta selección.</p>
+          </section>
+          <section class="panel-tabla-auditorias" aria-labelledby="titulo-ultimas-auditorias">
+            <h3 id="titulo-ultimas-auditorias">Última auditoría por vendedor</h3>
+            <table id="tabla-ultimas-auditorias" class="tabla-auditorias" aria-label="Última auditoría por vendedor" hidden>
+              <thead><tr><th scope="col">Vendedor</th><th scope="col">Última fecha de auditoría</th><th scope="col">Tipo de auditoría</th></tr></thead>
+              <tbody id="ultimas-auditorias"></tbody>
+            </table>
+            <p id="estado-ultimas-auditorias" role="status" hidden></p>
+          </section>
+        </div>
+      </section>
       <div id="elegir-supervisor" class="opciones" hidden>
         <label for="supervisor-auditoria">Supervisor</label>
         <select id="supervisor-auditoria">
@@ -410,6 +533,29 @@
     const cabecera = document.getElementById("cabecera-menu");
     const selectorSupervisor = document.getElementById("supervisor-auditoria");
     const estadoCategorias = document.getElementById("estado-categorias");
+    const tableroAuditorias = document.getElementById("tablero-auditorias");
+    const loaderTablero = document.getElementById("loader-tablero-auditorias");
+    const estadoTablero = document.getElementById("estado-tablero-auditorias");
+    const totalAuditorias = document.getElementById("total-auditorias");
+    const totalSupervisoresActivos = document.getElementById("total-supervisores-activos");
+    const totalVendedoresAuditados = document.getElementById("total-vendedores-auditados");
+    const tablaTablero = document.getElementById("tabla-tablero-auditorias");
+    const tablaConteosVendedor = document.getElementById("tabla-conteos-vendedor");
+    const panelConteosSupervisor = document.getElementById("panel-conteos-supervisor");
+    const panelesVendedores = document.getElementById("paneles-vendedores-auditorias");
+    const estadoConteosSupervisor = document.getElementById("estado-conteos-supervisor");
+    const estadoConteosVendedor = document.getElementById("estado-conteos-vendedor");
+    const tablaUltimasAuditorias = document.getElementById("tabla-ultimas-auditorias");
+    const filasUltimasAuditorias = document.getElementById("ultimas-auditorias");
+    const estadoUltimasAuditorias = document.getElementById("estado-ultimas-auditorias");
+    const filtrosTablero = document.getElementById("filtros-tablero-auditorias");
+    const anioTablero = document.getElementById("anio-tablero-auditorias");
+    const supervisorTablero = document.getElementById("supervisor-tablero-auditorias");
+    const vendedorTablero = document.getElementById("vendedor-tablero-auditorias");
+    const mesTablero = document.getElementById("mes-tablero-auditorias");
+    let desgloseAuditorias = [];
+    let ultimasAuditorias = null;
+    let vistaTablero = 0;
     let perfil = null;
     let supervisores = [];
 
@@ -428,6 +574,153 @@
       }
     }
 
+    async function cargarTableroAuditorias(vista) {
+      loaderTablero.hidden = false;
+      estadoTablero.textContent = "";
+      totalAuditorias.textContent = totalSupervisoresActivos.textContent = totalVendedoresAuditados.textContent = "—";
+      panelConteosSupervisor.hidden = panelesVendedores.hidden = filtrosTablero.hidden = true;
+      let respuesta;
+      try {
+        respuesta = await sesionAuditoria.consultar("resumenAuditorias");
+      } catch {
+        respuesta = {};
+      } finally {
+        if (vista === vistaTablero) loaderTablero.hidden = true;
+      }
+      if (vista !== vistaTablero) return;
+      if (!Array.isArray(respuesta?.supervisores)) {
+        estadoTablero.textContent = respuesta?.error === "datos"
+          ? "Actualizá el Apps Script de Auditoría para cargar el tablero."
+          : "No se pudo cargar el tablero. Volvé a entrar en Auditorías para reintentar.";
+        return;
+      }
+      panelConteosSupervisor.hidden = false;
+      if (!Array.isArray(respuesta.desglose)) {
+        mostrarConteosAuditorias(respuesta.supervisores);
+        estadoTablero.textContent = "Actualizá el Apps Script de Auditoría para usar los filtros de vendedor y mes.";
+        return;
+      }
+      desgloseAuditorias = respuesta.desglose;
+      ultimasAuditorias = Array.isArray(respuesta.ultimas) ? respuesta.ultimas : null;
+      const registros = [...desgloseAuditorias, ...(ultimasAuditorias ?? [])];
+      const supervisores = [...new Set(registros.map(fila => fila.supervisor))]
+        .sort((a, b) => a.localeCompare(b, "es"));
+      const fechaArgentina = new Intl.DateTimeFormat("es-AR", {
+        year: "numeric", month: "2-digit", timeZone: "America/Argentina/Buenos_Aires"
+      });
+      const { year: anioActual, month: mesActual } = Object.fromEntries(
+        fechaArgentina.formatToParts(new Date()).map(({ type, value }) => [type, value])
+      );
+      const periodos = [`${anioActual}-${mesActual}`, ...registros.map(fila => fila.mes).filter(Boolean)];
+      const anios = [...new Set(periodos.map(periodo => periodo.slice(0, 4)))].sort().reverse();
+      const meses = [...new Set(periodos.map(periodo => periodo.slice(5, 7)))].sort();
+      const nombreMes = new Intl.DateTimeFormat("es-AR", { month: "long", timeZone: "UTC" });
+      cargarOpcionesTablero(anioTablero, anios);
+      cargarOpcionesTablero(mesTablero, meses, mes => nombreMes.format(new Date(`2000-${mes}-01T00:00:00Z`)));
+      anioTablero.value = anioActual;
+      mesTablero.value = mesActual;
+      cargarOpcionesTablero(supervisorTablero, supervisores);
+      vendedorTablero.value = "";
+      actualizarVendedoresTablero();
+      filtrosTablero.hidden = false;
+      panelesVendedores.hidden = false;
+      filtrarTableroAuditorias();
+    }
+
+    function cargarOpcionesTablero(selector, valores, etiqueta = valor => valor) {
+      selector.replaceChildren(new Option("Todos", ""), ...valores.map(valor => new Option(etiqueta(valor), valor)));
+      selector.disabled = !valores.length;
+    }
+
+    function actualizarVendedoresTablero() {
+      const vendedorAnterior = vendedorTablero.value;
+      const supervisorElegido = supervisorTablero.value;
+      const vendedores = [...new Set([...desgloseAuditorias, ...(ultimasAuditorias ?? [])]
+        .filter(fila => !supervisorElegido || fila.supervisor === supervisorElegido)
+        .map(fila => fila.vendedor).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+      cargarOpcionesTablero(vendedorTablero, vendedores);
+      if (vendedores.includes(vendedorAnterior)) vendedorTablero.value = vendedorAnterior;
+    }
+
+    function filtrarTableroAuditorias() {
+      const anioElegido = anioTablero.value;
+      const mesElegido = mesTablero.value;
+      const supervisorElegido = supervisorTablero.value;
+      const vendedorElegido = vendedorTablero.value;
+      const coincide = ({ supervisor, vendedor, mes }) =>
+        (!anioElegido || mes.slice(0, 4) === anioElegido)
+        && (!mesElegido || mes.slice(5, 7) === mesElegido)
+        && (!supervisorElegido || supervisor === supervisorElegido)
+        && (!vendedorElegido || vendedor === vendedorElegido);
+      const porSupervisor = new Map();
+      const porVendedor = new Map();
+      for (const { supervisor, vendedor, cantidad } of desgloseAuditorias.filter(coincide)) {
+        porSupervisor.set(supervisor, (porSupervisor.get(supervisor) ?? 0) + cantidad);
+        if (vendedor) porVendedor.set(vendedor, (porVendedor.get(vendedor) ?? 0) + cantidad);
+      }
+      mostrarConteosAuditorias([...porSupervisor].map(([supervisor, cantidad]) => ({ supervisor, cantidad })), porVendedor.size);
+      mostrarTablaConteos(tablaConteosVendedor, porVendedor);
+      estadoConteosVendedor.hidden = porVendedor.size > 0;
+      mostrarUltimasAuditorias(ultimasAuditorias?.filter(coincide));
+    }
+
+    supervisorTablero.addEventListener("change", actualizarVendedoresTablero);
+    filtrosTablero.addEventListener("change", filtrarTableroAuditorias);
+
+    function mostrarUltimasAuditorias(registros) {
+      const porVendedor = new Map();
+      for (const registro of registros ?? []) {
+        const anterior = porVendedor.get(registro.vendedor);
+        if (!anterior || anterior.momento < registro.momento) porVendedor.set(registro.vendedor, registro);
+      }
+      filasUltimasAuditorias.replaceChildren();
+      const vendedores = [...porVendedor.values()].sort((a, b) => a.vendedor.localeCompare(b.vendedor, "es"));
+      for (const { vendedor, fecha, tipo } of vendedores) {
+        const fila = filasUltimasAuditorias.insertRow();
+        const nombre = document.createElement("th");
+        nombre.scope = "row";
+        nombre.textContent = vendedor;
+        fila.append(nombre);
+        fila.insertCell().textContent = fecha.split("-").reverse().join("/");
+        const etiqueta = document.createElement("span");
+        etiqueta.className = "tipo-auditoria";
+        etiqueta.dataset.tipo = sesionAuditoria.normalizarNombre(tipo).replace(/^(auditoria|clausurado|prospecto)s$/, "$1");
+        etiqueta.textContent = tipo;
+        fila.insertCell().append(etiqueta);
+      }
+      tablaUltimasAuditorias.hidden = !vendedores.length;
+      estadoUltimasAuditorias.hidden = vendedores.length > 0;
+      estadoUltimasAuditorias.textContent = registros
+        ? "No hay fechas de auditoría para esta selección."
+        : "Actualizá el Apps Script de Auditoría para ver la última auditoría de cada vendedor.";
+    }
+
+    function mostrarConteosAuditorias(grupos, vendedoresAuditados) {
+      const numeros = new Intl.NumberFormat("es-AR");
+      totalAuditorias.textContent = numeros.format(grupos.reduce((total, grupo) => total + grupo.cantidad, 0));
+      totalSupervisoresActivos.textContent = numeros.format(grupos.length);
+      totalVendedoresAuditados.textContent = vendedoresAuditados === undefined ? "—" : numeros.format(vendedoresAuditados);
+      estadoConteosSupervisor.hidden = grupos.length > 0;
+      mostrarTablaConteos(tablaTablero, grupos.map(({ supervisor, cantidad }) => [supervisor, cantidad]));
+    }
+
+    function mostrarTablaConteos(tabla, conteos) {
+      const grupos = [...conteos].sort(([nombreA, cantidadA], [nombreB, cantidadB]) =>
+        cantidadB - cantidadA || nombreA.localeCompare(nombreB, "es"));
+      const numeros = new Intl.NumberFormat("es-AR");
+      const cuerpo = tabla.tBodies[0];
+      cuerpo.replaceChildren();
+      for (const [etiqueta, cantidad] of grupos) {
+        const fila = cuerpo.insertRow();
+        const nombre = document.createElement("th");
+        nombre.scope = "row";
+        nombre.textContent = etiqueta;
+        fila.append(nombre);
+        fila.insertCell().textContent = numeros.format(cantidad);
+      }
+      tabla.hidden = !grupos.length;
+    }
+
     function mostrarPantalla(enfocar = false) {
       const conectado = Boolean(perfil);
       const enAuditorias = conectado && location.hash === "#auditorias";
@@ -437,6 +730,13 @@
       cabecera.hidden = !conectado;
       inicio.hidden = !conectado || enAuditorias || enSmax;
       auditorias.hidden = !enAuditorias;
+      const mostrarTablero = enAuditorias && ["gerencia", "backoffice"].includes(perfil.rol);
+      if (mostrarTablero !== !tableroAuditorias.hidden) {
+        tableroAuditorias.hidden = !mostrarTablero;
+        const vista = ++vistaTablero;
+        if (mostrarTablero) void cargarTableroAuditorias(vista);
+        else loaderTablero.hidden = true;
+      }
       if (enSmax && reclamosSmax.hidden) void iniciarSmax();
       if (!enSmax && !reclamosSmax.hidden) limpiarSmax();
       reclamosSmax.hidden = !enSmax;
@@ -463,6 +763,16 @@
 
     const loader = document.getElementById("loader");
 
+    usuario.addEventListener("input", event => {
+      if (event.isComposing) return;
+      const { value, selectionStart, selectionEnd, selectionDirection } = usuario;
+      const mayusculas = value.toUpperCase();
+      if (value === mayusculas) return;
+      usuario.value = mayusculas;
+      usuario.setSelectionRange(value.slice(0, selectionStart).toUpperCase().length,
+        value.slice(0, selectionEnd).toUpperCase().length, selectionDirection);
+    });
+
     formulario.addEventListener("submit", async event => {
       event.preventDefault();
       if (entrar.disabled) return;
@@ -472,7 +782,7 @@
       loader.hidden = false;
       formulario.inert = true;
       try {
-        const resultado = await sesionAuditoria.ingresar(usuario.value, clave.value);
+        const resultado = await sesionAuditoria.ingresar(usuario.value.toUpperCase(), clave.value);
         if (resultado.perfil) {
           perfil = resultado.perfil;
           await cargarSupervisores();

@@ -1,4 +1,5 @@
 const ID_PLANILLA_ACCESO = "1Ff3uHywqnXqFBrVNUyoaWsJLaOsct2HlhshucjopkgI";
+const ID_PLANILLA_AUDITORIAS = "1lp5bO7UNnv2qycSZDCnOrv_O-SdzO3Z-XyGpUuZivT8";
 const DURACION_SESION = 6 * 60 * 60;
 
 function responderAcceso_(accion, solicitud) {
@@ -7,6 +8,8 @@ function responderAcceso_(accion, solicitud) {
     if (accion === "ingresar") respuesta = ingresarAuditoria_(solicitud);
     else if (["catalogoSmax", "listarSmax", "guardarSmax", "editarSmax"].includes(accion)) {
       respuesta = atenderSmax_(accion, cuentaDeSesion_(solicitud.token), solicitud);
+    } else if (accion === "resumenAuditorias") {
+      respuesta = resumenAuditorias_(cuentaDeSesion_(solicitud.token));
     } else if (accion === "asignarAgenda") {
       const cuenta = cuentaDeSesion_(solicitud.token);
       respuesta = asignarAgenda_(cuenta, solicitud.registros);
@@ -54,6 +57,55 @@ function responderAcceso_(accion, solicitud) {
       ? error.message : "servicio" };
   }
   return ContentService.createTextOutput(JSON.stringify(respuesta)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function resumenAuditorias_(cuenta) {
+  if (!["gerencia", "backoffice"].includes(cuenta.rol)) throw new Error("permisos");
+  const hoja = SpreadsheetApp.openById(ID_PLANILLA_AUDITORIAS).getSheetByName("Auditorias");
+  if (!hoja) throw new Error("servicio");
+  const totalFilas = hoja.getLastRow();
+  if (totalFilas < 2) return { supervisores: [], desglose: [], ultimas: [] };
+
+  // A–D: fecha de carga, supervisor, categoría y caminante (vendedor).
+  const filas = hoja.getRange(2, 1, totalFilas - 1, 4).getValues();
+  const porSupervisor = new Map();
+  const nombresSupervisor = new Map();
+  const vendedores = new Map();
+  const desglose = new Map();
+  const ultimas = new Map();
+  for (const [fechaCarga, nombre, categoria, caminante] of filas) {
+    const supervisor = String(nombre ?? "").trim().replace(/\s+/g, " ");
+    const tipo = String(categoria ?? "").trim();
+    if (!supervisor || !tipo) continue;
+    const clave = normalizarNombreAuditoria_(supervisor);
+    if (!nombresSupervisor.has(clave)) nombresSupervisor.set(clave, supervisor);
+    const nombreSupervisor = nombresSupervisor.get(clave);
+    const nombreVendedor = String(caminante ?? "").trim().replace(/\s+/g, " ");
+    const claveVendedor = normalizarNombreAuditoria_(nombreVendedor);
+    if (!vendedores.has(claveVendedor)) vendedores.set(claveVendedor, nombreVendedor);
+
+    const fecha = normalizarFechaConsulta_(fechaCarga);
+    const mes = /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(fecha) ? fecha.slice(0, 7) : "";
+    const id = JSON.stringify([clave, claveVendedor, mes]);
+    const datos = { supervisor: nombreSupervisor, vendedor: vendedores.get(claveVendedor), mes };
+    if (["auditoria", "auditorias"].includes(normalizarNombreAuditoria_(tipo))) {
+      const grupo = porSupervisor.get(clave) || { supervisor: nombreSupervisor, cantidad: 0 };
+      grupo.cantidad++;
+      porSupervisor.set(clave, grupo);
+      const fila = desglose.get(id) || { ...datos, cantidad: 0 };
+      fila.cantidad++;
+      desglose.set(id, fila);
+    }
+    if (mes && claveVendedor) {
+      const [, hora = "0", minuto = "00", segundo = "00"] =
+        /[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(String(fechaCarga)) || [];
+      const momento = fechaCarga instanceof Date
+        ? Utilities.formatDate(fechaCarga, ZONA_AGENDA, "yyyy-MM-dd'T'HH:mm:ss.SSS")
+        : `${fecha}T${hora.padStart(2, "0")}:${minuto}:${segundo}.000`;
+      if (!ultimas.has(id) || ultimas.get(id).momento <= momento) ultimas.set(id, { ...datos, fecha, momento, tipo });
+    }
+  }
+  return { supervisores: [...porSupervisor.values()], desglose: [...desglose.values()], ultimas: [...ultimas.values()] };
 }
 
 function ingresarAuditoria_(solicitud) {

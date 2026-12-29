@@ -12,6 +12,11 @@ function iniciarListadoPlanificacion(perfil) {
   const dialogoObservacion = document.getElementById("observacion-agenda");
   const textoObservacion = document.getElementById("texto-observacion");
   const fechaReagendar = document.getElementById("fecha-reagendar-observacion");
+  const cumplimientoObservacion = document.getElementById("cumplimiento-observacion");
+  const radiosCumplimiento = cumplimientoObservacion.querySelectorAll("input[type=radio]");
+  const campoReagendamiento = document.getElementById("reagendamiento-observacion");
+  const nuevaFecha = document.getElementById("nueva-fecha-observacion");
+  const calendarioObservacion = document.getElementById("calendario-observacion");
   const plantillaObservacion = document.getElementById("boton-observacion");
   const supervisor = document.getElementById("supervisor-consulta");
   const vendedor = document.getElementById("vendedor-consulta");
@@ -72,12 +77,23 @@ function iniciarListadoPlanificacion(perfil) {
     }
   }
 
-  function validarFecha() {
-    const texto = fecha.value.trim();
+  function validarFecha(campo = fecha, selector = calendario) {
+    const texto = campo.value.trim();
     const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto);
-    calendario.value = partes ? `${partes[3]}-${partes[2]}-${partes[1]}` : "";
-    fecha.setCustomValidity(fecha.value && !calendario.value ? "Ingresá una fecha válida en formato dd/mm/aaaa." : "");
+    selector.value = partes ? `${partes[3]}-${partes[2]}-${partes[1]}` : "";
+    campo.setCustomValidity(campo.value && !selector.value ? "Ingresá una fecha válida en formato dd/mm/aaaa." : "");
   }
+
+  function actualizarReagendamiento() {
+    campoReagendamiento.hidden = !cumplimientoObservacion.querySelector('[value="no"]').checked;
+  }
+
+  cumplimientoObservacion.addEventListener("change", actualizarReagendamiento);
+  nuevaFecha.addEventListener("input", () => validarFecha(nuevaFecha, calendarioObservacion));
+  calendarioObservacion.addEventListener("change", () => {
+    nuevaFecha.value = calendarioObservacion.value.split("-").reverse().join("/");
+    validarFecha(nuevaFecha, calendarioObservacion);
+  });
 
   function limpiarResultados() {
     tabla.hidden = true;
@@ -167,6 +183,12 @@ function iniciarListadoPlanificacion(perfil) {
             ? registro.fechaReagendar.split("-").reverse().join("/")
             : (registro.fechaReagendar === undefined ? "No disponible" : "Sin fecha de reprogramación");
           fechaReagendar.classList.toggle("con-fecha", Boolean(registro.fechaReagendar));
+          for (const radio of radiosCumplimiento) {
+            radio.checked = radio.value === (cumplimiento === "sí" ? "si" : cumplimiento);
+          }
+          nuevaFecha.value = registro.fechaReagendar?.split("-").reverse().join("/") ?? "";
+          validarFecha(nuevaFecha, calendarioObservacion);
+          actualizarReagendamiento();
           dialogoObservacion.showModal();
         });
         if (datosCompletos) celdaObservacion.append(boton);

@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#000000">
   <title>Agendar</title>
   <link rel="icon" href="logo_movil.png" type="image/png">
-  <link rel="stylesheet" href="planificacion.css">
+  <link rel="stylesheet" href="planificacion.css?v=acciones-agendar">
   <link rel="stylesheet" href="loader-auditoria.css">
-  <link rel="stylesheet" href="auditoria-responsive.css">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=acciones-agendar">
 </head>
 <body class="pagina-agenda">
   <div id="loader" role="status" aria-label="Cargando caminantes y PSR">
@@ -49,8 +49,8 @@
       </div>
       <fieldset id="tipos-agenda" class="detalle-agenda opciones-agenda">
         <legend>Tipo de registro</legend>
-        <label class="opcion-agenda"><input type="checkbox" name="tipo" value="prospecto"> Prospecto</label>
-        <label class="opcion-agenda"><input type="checkbox" name="tipo" value="tarea"> Tarea</label>
+        <label class="opcion-agenda"><input type="radio" name="tipo" value="prospecto" required> Prospecto</label>
+        <label class="opcion-agenda"><input type="radio" name="tipo" value="tarea" required> Tarea</label>
       </fieldset>
       <fieldset id="prospecto" class="controles detalle-agenda" hidden disabled>
         <legend>Prospecto</legend>
@@ -103,9 +103,12 @@
         <label for="observaciones">Observaciones</label>
         <textarea id="observaciones" name="observaciones" maxlength="500" rows="3"></textarea>
       </div>
-      <button id="guardar-agenda" class="btn" type="submit" aria-describedby="estado-agenda" disabled>Asignar a la agenda</button>
       <p class="ayuda-agenda" id="estado-agenda" role="status"></p>
-      <a class="btn btn-menu" href="planificacion.html">Volver</a>
+      <div class="acciones-agendar">
+        <button id="guardar-agenda" class="btn" type="submit" aria-describedby="estado-agenda" disabled>Asignar a la agenda</button>
+        <button id="borrar-agenda" class="btn" type="button">Borrar</button>
+        <a class="btn btn-menu" href="index.html">Menú</a>
+      </div>
     </form>
   </main>
   <dialog id="carga-exitosa" aria-labelledby="titulo-exito">
@@ -177,27 +180,40 @@
       fechaAgenda.value = calendarioAgenda.value.split("-").reverse().join("/");
       validarFechaAgenda();
     });
+
+    function limpiarFormularioAgenda() {
+      formAgenda.reset();
+      validarFechaAgenda();
+      actualizarTipos();
+      validarItems();
+      actualizarVendedores();
+    }
+
+    document.getElementById("borrar-agenda").addEventListener("click", () => {
+      limpiarFormularioAgenda();
+      fechaAgenda.focus();
+    });
+
     formAgenda.addEventListener("submit", async event => {
       event.preventDefault();
       validarFechaAgenda();
       if (guardando || guardarAgenda.disabled || !formAgenda.reportValidity()) return;
       const datos = new FormData(formAgenda);
-      const registros = datos.getAll("tipo").map(tipo => {
-        const campos = tipo === "tarea" ? ["psr"]
-          : ["nombre", "fantasia", "domicilio", "telefono", "email"];
-        const registro = { tipo };
-        for (const campo of ["fecha", "vendedor", "observaciones", ...campos]) {
-          registro[campo] = datos.get(campo);
-        }
-        if (tipo === "tarea") {
-          const items = datos.getAll("items");
-          if (items.length === 1) registro.item = items[0];
-          else registro.items = items;
-        }
-        const clave = JSON.stringify(registro);
-        if (!solicitudes.has(clave)) solicitudes.set(clave, crypto.randomUUID());
-        return { ...registro, id: solicitudes.get(clave) };
-      });
+      const tipo = datos.get("tipo");
+      const campos = tipo === "tarea" ? ["psr"]
+        : ["nombre", "fantasia", "domicilio", "telefono", "email"];
+      const registro = { tipo };
+      for (const campo of ["fecha", "vendedor", "observaciones", ...campos]) {
+        registro[campo] = datos.get(campo);
+      }
+      if (tipo === "tarea") {
+        const items = datos.getAll("items");
+        if (items.length === 1) registro.item = items[0];
+        else registro.items = items;
+      }
+      const clave = JSON.stringify(registro);
+      if (!solicitudes.has(clave)) solicitudes.set(clave, crypto.randomUUID());
+      const registros = [{ ...registro, id: solicitudes.get(clave) }];
 
       guardando = true;
       guardarAgenda.disabled = true;
@@ -218,11 +234,7 @@
       resultado ??= { error: "servicio" };
       if (resultado.ok === true) {
         solicitudes.clear();
-        formAgenda.reset();
-        validarFechaAgenda();
-        actualizarTipos();
-        validarItems();
-        actualizarVendedores();
+        limpiarFormularioAgenda();
         cargaExitosa.showModal();
       } else {
         actualizarAsignacion();
@@ -240,7 +252,7 @@
 
     function actualizarTipos() {
       opcionesTipo[0].setCustomValidity(opcionesTipo.some(opcion => opcion.checked)
-        ? "" : "Seleccioná al menos un tipo de registro.");
+        ? "" : "Seleccioná un tipo de registro.");
       for (const opcion of opcionesTipo) {
         const campos = document.getElementById(opcion.value);
         campos.hidden = !opcion.checked;

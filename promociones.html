@@ -96,16 +96,18 @@
       margin-top: 20px;
     }
 
-    .detalle-supervisor label {
+    .filtros-promociones label {
       display: block;
       margin-bottom: 8px;
       font-weight: bold;
+      text-align: center;
     }
 
-    .detalle-supervisor select {
+    .filtros-promociones select {
       box-sizing: border-box;
       width: 100%;
       min-width: 0;
+      min-height: 44px;
       padding: 12px;
       border: 1px solid #555;
       border-radius: 10px;
@@ -115,20 +117,19 @@
       font: inherit;
     }
 
-    .filtros-promociones {
+    .filtros-promociones:not([hidden]) {
       display: grid;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .filtro-vendedor {
-      display: flex;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+      align-items: end;
       gap: 8px;
+      margin-bottom: 12px;
     }
 
     #descargar-promociones {
       display: grid;
-      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      justify-self: end;
       place-items: center;
       border: 1px solid #3e805a;
       border-radius: 10px;
@@ -142,13 +143,15 @@
     #descargar-promociones svg { width: 20px; height: 20px; }
 
     @media (min-width: 48rem) {
-      .filtros-promociones {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: end;
+      .filtros-promociones:not([hidden]) {
+        grid-template-columns: minmax(44px, 1fr) repeat(2, minmax(0, 22rem)) minmax(44px, 1fr);
+        column-gap: 12px;
       }
+
+      .filtros-promociones > :first-child { grid-column: 2; }
     }
 
-    .detalle-supervisor select.seleccionado,
+    .filtros-promociones select.seleccionado,
     #resumen tr.seleccionado {
       background-color: #b82424;
       color: #fff;
@@ -177,7 +180,7 @@
       background: #444;
     }
   </style>
-  <link rel="stylesheet" href="auditoria-responsive.css">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=filtros-promociones">
 </head>
 <body class="pagina-promociones">
   <div id="loader" role="status" aria-label="Cargando promociones">
@@ -189,6 +192,27 @@
   <main>
     <img class="logo" src="logo_claro-removebg-preview.png" alt="Claro">
     <h1 id="titulo">Promociones</h1>
+
+    <div id="filtros-promociones" class="filtros-promociones" hidden>
+      <div>
+        <label for="supervisor">Supervisor</label>
+        <select id="supervisor">
+          <option value="">Elegí un supervisor</option>
+        </select>
+      </div>
+      <div>
+        <label for="vendedor-promociones">Vendedor</label>
+        <select id="vendedor-promociones" disabled>
+          <option value="">Todos los vendedores</option>
+        </select>
+      </div>
+      <button id="descargar-promociones" type="button" aria-label="Descargar Excel de promociones" title="Descargar Excel de promociones" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>
+        </svg>
+      </button>
+    </div>
+    <p id="estado-descarga-promociones" role="status" hidden></p>
 
     <div class="cuadro">
       <table aria-labelledby="titulo">
@@ -205,28 +229,6 @@
     </div>
 
     <section class="detalle-supervisor" id="detalle-supervisor" hidden>
-      <div class="filtros-promociones">
-        <div>
-          <label for="supervisor">Seleccionar supervisor</label>
-          <select id="supervisor">
-            <option value="">Elegí un supervisor</option>
-          </select>
-        </div>
-        <div>
-          <label for="vendedor-promociones">Seleccionar vendedor</label>
-          <div class="filtro-vendedor">
-            <select id="vendedor-promociones" disabled>
-              <option value="">Todos los vendedores</option>
-            </select>
-            <button id="descargar-promociones" type="button" aria-label="Descargar Excel de promociones" title="Descargar Excel de promociones" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-      <p id="estado-descarga-promociones" role="status" hidden></p>
       <div class="cuadro" id="cuadro-vendedores" hidden>
         <table aria-label="Promociones por vendedor">
           <thead>
@@ -409,6 +411,7 @@
             botonDescarga.disabled = !selectorVendedor.value;
           }
         });
+        document.getElementById("filtros-promociones").hidden = filas.length === 0;
         document.getElementById("detalle-supervisor").hidden = filas.length === 0;
         if (esSupervisor && filas.length === 1) {
           selector.value = filas[0][0];

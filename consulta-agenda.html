@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#000000">
   <title>Consulta de agenda</title>
   <link rel="icon" href="logo_movil.png" type="image/png">
-  <link rel="stylesheet" href="planificacion.css?v=acciones-consulta">
+  <link rel="stylesheet" href="planificacion.css?v=acciones-agendar">
   <link rel="stylesheet" href="loader-auditoria.css">
-  <link rel="stylesheet" href="auditoria-responsive.css?v=acciones-consulta">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=acciones-agendar">
 </head>
 <body class="pagina-agenda pagina-consulta-agenda">
   <div id="loader" role="status" aria-label="Consultando agenda" hidden>
@@ -55,6 +55,7 @@
       </div>
       <div class="acciones-consulta">
         <button id="buscar" class="btn" type="submit" disabled>Consultar</button>
+        <button id="abrir-agendar" class="btn" type="button" aria-haspopup="dialog" hidden>Agendar</button>
         <button id="descargar-agenda" class="btn btn-menu btn-icono-agenda" type="submit" formnovalidate aria-label="Descargar Excel" title="Descargar Excel" hidden disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>
@@ -72,6 +73,7 @@
               <th scope="col">Vendedor</th>
               <th scope="col">Código PSR</th>
               <th scope="col">Nombre PSR</th>
+              <th scope="col">Ítem a trabajar</th>
               <th scope="col">Acciones</th>
               <th scope="col">Estado</th>
               <th class="columna-observacion" scope="col">Observación</th>
@@ -85,6 +87,15 @@
       <a class="btn btn-menu" href="index.html">Menú</a>
     </footer>
   </main>
+  <dialog id="dialogo-agendar" aria-labelledby="titulo-dialogo-agendar">
+    <div class="cabecera-observacion">
+      <h2 id="titulo-dialogo-agendar">Agendar</h2>
+      <form method="dialog">
+        <button class="btn btn-menu cerrar-dialogo-agenda" type="submit" aria-label="Cerrar Agendar" autofocus>×</button>
+      </form>
+    </div>
+    <iframe id="formulario-agendar-modal" title="Formulario para agendar"></iframe>
+  </dialog>
   <dialog id="observacion-agenda" aria-labelledby="titulo-observacion">
     <div id="loader-cumplimiento" class="loader-pantalla" role="status" aria-label="Guardando registro" hidden>
       <div class="logo-loader">
@@ -134,7 +145,7 @@
   </template>
   <script src="agenda-config.js"></script>
   <script src="auditoria-sesion.js?v=cabecera-escritorio"></script>
-  <script src="listado-planificacion.js?v=acciones-consulta"></script>
+  <script src="listado-planificacion.js?v=item-agenda"></script>
   <script>
     if (!sesionAuditoria.configurada) {
       iniciarListadoPlanificacion();
@@ -146,6 +157,16 @@
           window.location.replace("index.html");
         } else if (perfil) {
           iniciarListadoPlanificacion(perfil);
+          if (["gerencia", "supervisor"].includes(perfil.rol)) {
+            const abrir = document.getElementById("abrir-agendar");
+            const dialogo = document.getElementById("dialogo-agendar");
+            const formulario = document.getElementById("formulario-agendar-modal");
+            abrir.hidden = false;
+            abrir.addEventListener("click", () => {
+              if (!formulario.hasAttribute("src")) formulario.src = "agendar.html?modal=1";
+              dialogo.showModal();
+            });
+          }
         } else {
           document.getElementById("estado-consulta").textContent = "No se pudo verificar la sesión en Auditoría.";
         }

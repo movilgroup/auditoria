@@ -6,11 +6,15 @@
   <meta name="theme-color" content="#000000">
   <title>Agendar</title>
   <link rel="icon" href="logo_movil.png" type="image/png">
-  <link rel="stylesheet" href="planificacion.css?v=menu-planificacion">
+  <link rel="stylesheet" href="planificacion.css?v=acciones-agendar">
   <link rel="stylesheet" href="loader-auditoria.css">
-  <link rel="stylesheet" href="auditoria-responsive.css?v=guardar-cumplimiento">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=acciones-agendar">
 </head>
 <body class="pagina-agenda">
+  <script>
+    const agendaEnModal = window.parent !== window && new URLSearchParams(location.search).get("modal") === "1";
+    if (agendaEnModal) document.body.classList.add("agenda-en-modal");
+  </script>
   <div id="loader" role="status" aria-label="Cargando caminantes y PSR">
     <div class="logo-loader">
       <img src="logo_claro-removebg-preview.png" class="logo-base" alt="">
@@ -109,7 +113,7 @@
       <div class="acciones-agendar">
         <button id="guardar-agenda" class="btn" type="submit" aria-describedby="estado-agenda" disabled>Asignar a la agenda</button>
         <button id="borrar-agenda" class="btn" type="button">Borrar</button>
-        <a class="btn btn-menu" href="index.html">Menú</a>
+        <a class="btn btn-menu menu-agendar" href="index.html">Menú</a>
       </div>
     </form>
   </main>
@@ -152,6 +156,10 @@
       month: "2-digit",
       day: "2-digit"
     });
+
+    function volverAlIngreso() {
+      (agendaEnModal ? window.parent : window).location.replace("index.html");
+    }
 
     function actualizarFechaMinima() {
       const { year, month, day } = Object.fromEntries(
@@ -337,7 +345,7 @@
       supervisor.parentElement.hidden = false;
       const { equipos, error } = await sesionAuditoria.consultar("filtrosAgenda");
       if (error === "sesion") {
-        window.location.replace("index.html");
+        volverAlIngreso();
         return;
       }
       if (!Array.isArray(equipos) || !equipos.length) {
@@ -364,11 +372,12 @@
         }
         const resultado = await sesionAuditoria.equipoAgenda();
         if (["sesion", "permisos"].includes(resultado.error)) {
-          window.location.replace("index.html");
+          volverAlIngreso();
           return;
         }
         if (resultado.perfil?.rol === "backoffice") {
-          window.location.replace("planificacion.html");
+          if (agendaEnModal) estadoVendedores.textContent = "Tu usuario no tiene permiso para agendar.";
+          else window.location.replace("planificacion.html");
           return;
         }
         if (!Array.isArray(resultado.psr) || !Array.isArray(resultado.caminantes)) {

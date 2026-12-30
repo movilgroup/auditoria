@@ -193,7 +193,7 @@ h1 {
   gap: 8px;
 }
 
-#guardar-agenda {
+.menu-agendar {
   grid-column: 1 / -1;
 }
 
@@ -282,6 +282,31 @@ h1 {
   min-width: 8rem;
 }
 
+#abrir-agendar { display: none; }
+
+#dialogo-agendar {
+  box-sizing: border-box;
+  width: min(50rem, calc(100% - 32px));
+  height: min(46rem, calc(100dvh - 32px));
+  padding: 16px;
+  border: 1px solid #555;
+  border-radius: 12px;
+  background: #111;
+  color: #fff;
+}
+
+#dialogo-agendar[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+}
+
+#dialogo-agendar::backdrop { background: rgba(0, 0, 0, .75); }
+#titulo-dialogo-agendar { margin: 0; font-size: 20px; }
+#formulario-agendar-modal { width: 100%; height: 100%; border: 0; }
+.agenda-en-modal main { width: 100%; padding-top: 12px; }
+.agenda-en-modal main > :is(.logo, h1), .agenda-en-modal .menu-agendar { display: none; }
+
 .btn-icono-agenda:not([hidden]) {
   display: inline-grid;
   flex: none;
@@ -327,7 +352,7 @@ h1 {
 }
 
 .cabecera-observacion { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#cerrar-cumplimiento { width: 40px; height: 40px; padding: 0; font-size: 24px; line-height: 1; }
+:is(#cerrar-cumplimiento, .cerrar-dialogo-agenda) { width: 40px; height: 40px; padding: 0; font-size: 24px; line-height: 1; }
 
 #texto-observacion {
   min-height: 2.5rem;

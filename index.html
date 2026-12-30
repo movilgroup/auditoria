@@ -120,6 +120,9 @@
 
     .cabecera-tablero-auditorias { display: grid; gap: 12px; }
     .metricas-tablero-auditorias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .metricas-tablero-auditorias:has(#formulario-meta-auditorias:not([hidden])) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .metrica-auditorias {
       display: grid;
       align-content: space-between;
@@ -134,15 +137,16 @@
     #filtros-tablero-auditorias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     #filtros-tablero-auditorias label { display: grid; gap: 6px; min-width: 0; }
     #filtros-tablero-auditorias select { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px; font-size: 14px; }
-    #formulario-meta-auditorias {
-      display: flex;
-      align-items: end;
-      flex-wrap: wrap;
-      gap: 8px;
+    #abrir-fechas-auditorias {
+      align-self: end;
+      justify-self: start;
+      min-height: 32px;
+      max-width: 100%;
+      padding: 6px 10px;
+      font-size: 13px;
     }
-    #formulario-meta-auditorias label { display: grid; gap: 6px; }
-    #abrir-fechas-auditorias,
-    #formulario-meta-auditorias :is(input, button) { padding: 10px; }
+    #formulario-meta-auditorias label { display: grid; gap: 6px; font-size: 14px; font-weight: bold; }
+    #formulario-meta-auditorias :is(input, button) { padding: 6px 8px; font-size: 13px; }
     #dialogo-fechas-auditorias {
       box-sizing: border-box;
       width: min(25rem, calc(100% - 24px));
@@ -178,7 +182,7 @@
       cursor: pointer;
     }
     #dias-calendario-auditorias button[aria-pressed="true"] { background: #b71c1c; }
-    #formulario-meta-auditorias input { width: 9rem; box-sizing: border-box; }
+    #formulario-meta-auditorias input { width: 100%; min-width: 0; box-sizing: border-box; }
     #estado-meta-auditorias:empty, #estado-fechas-auditorias:empty { display: none; }
     #estado-meta-auditorias, #estado-fechas-auditorias { margin: 0; font-size: 14px; }
     #fechas-tablero-auditorias {
@@ -219,6 +223,9 @@
     .tipo-auditoria[data-tipo="clausurado"] { background: #63252d; color: #ffd5dc; }
     .tipo-auditoria[data-tipo="prospecto"] { background: #563b15; color: #ffe1a3; }
     @media (min-width: 48rem) {
+      .metricas-tablero-auditorias:has(#formulario-meta-auditorias:not([hidden])) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
       .container-box:has(#auditorias:not([hidden])) {
         width: 100%;
         min-height: calc(100dvh - var(--alto-perfil-auditoria, 0px));
@@ -533,6 +540,13 @@
               <h2 id="titulo-vendedores-auditados">Vendedores auditados</h2>
               <output id="total-vendedores-auditados" aria-labelledby="titulo-vendedores-auditados">—</output>
             </div>
+            <form id="formulario-meta-auditorias" class="metrica-auditorias" hidden>
+              <label for="meta-tablero-auditorias">Meta semanal de auditorías
+                <input id="meta-tablero-auditorias" type="number" min="0" max="9007199254740991" step="1" required>
+              </label>
+              <button id="guardar-meta-auditorias" class="btn-menu" type="submit">Guardar meta semanal</button>
+              <p id="estado-meta-auditorias" role="status"></p>
+            </form>
           </div>
           <div id="filtros-tablero-auditorias" aria-label="Filtros de auditorías" role="group" hidden>
             <label>Año <select id="anio-tablero-auditorias"><option value="">Todos</option></select></label>
@@ -557,13 +571,6 @@
               <button id="agregar-fecha-auditorias" class="btn-menu" type="button">Agregar fechas</button>
             </div>
           </dialog>
-          <form id="formulario-meta-auditorias" hidden>
-            <label for="meta-tablero-auditorias">Meta semanal de auditorías
-              <input id="meta-tablero-auditorias" type="number" min="0" max="9007199254740991" step="1" required>
-            </label>
-            <button id="guardar-meta-auditorias" class="btn-menu" type="submit">Guardar meta semanal</button>
-            <p id="estado-meta-auditorias" role="status"></p>
-          </form>
         </div>
         <p id="estado-tablero-auditorias" role="status"></p>
         <section id="panel-conteos-supervisor" class="panel-tabla-auditorias" aria-labelledby="titulo-conteos-supervisor" hidden>

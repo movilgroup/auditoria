@@ -57,7 +57,7 @@ function responderAcceso_(accion, solicitud) {
   } catch (error) {
     const conocidos = ["credenciales", "intentos", "permisos", "sesion", "configuracion", "datos", "padronEquipo",
       "smaxDatos", "smaxConfiguracion", "smaxServicio", "smaxToken", "smaxEsquema", "smaxSinIds", "smaxConexion",
-      "smaxSql", "smaxRespuesta", "registroAgenda"];
+      "smaxSql", "smaxRespuesta", "registroAgenda", "fechaReagendar"];
     respuesta = { error: conocidos.includes(error.message) || /^smaxHttp:[1-5]\d{2}$/.test(error.message)
       ? error.message : "servicio" };
   }

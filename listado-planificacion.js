@@ -112,16 +112,29 @@ function iniciarListadoPlanificacion(perfil) {
     campo.setCustomValidity(campo.value && !selector.value ? "Ingresá una fecha válida en formato dd/mm/aaaa." : "");
   }
 
+  function validarFechaReagendamiento() {
+    const hoy = hoyAgenda();
+    const fechaRegistro = registroAbierto?.registro.fecha ?? "";
+    calendarioObservacion.min = fechaRegistro > hoy ? fechaRegistro : hoy;
+    validarFecha(nuevaFecha, calendarioObservacion);
+    if (calendarioObservacion.validity.rangeUnderflow) {
+      const minimo = calendarioObservacion.min.split("-").reverse().join("/");
+      nuevaFecha.setCustomValidity(`Elegí una fecha desde el ${minimo}.`);
+    }
+  }
+
   function actualizarReagendamiento() {
     campoReagendamiento.hidden = !cumplimientoObservacion.querySelector('[value="no"]').checked;
     nuevaFecha.disabled = calendarioObservacion.disabled = notaReagendamiento.disabled = campoReagendamiento.hidden;
+    if (!campoReagendamiento.hidden) validarFechaReagendamiento();
   }
 
   cumplimientoObservacion.addEventListener("change", actualizarReagendamiento);
-  nuevaFecha.addEventListener("input", () => validarFecha(nuevaFecha, calendarioObservacion));
+  nuevaFecha.addEventListener("input", validarFechaReagendamiento);
+  calendarioObservacion.addEventListener("focus", validarFechaReagendamiento);
   calendarioObservacion.addEventListener("change", () => {
     nuevaFecha.value = calendarioObservacion.value.split("-").reverse().join("/");
-    validarFecha(nuevaFecha, calendarioObservacion);
+    validarFechaReagendamiento();
   });
 
   dialogoObservacion.addEventListener("cancel", event => {
@@ -131,7 +144,6 @@ function iniciarListadoPlanificacion(perfil) {
   cerrarCumplimiento.addEventListener("click", () => dialogoObservacion.close());
   borrarCumplimiento.addEventListener("click", () => {
     formularioCumplimiento.reset();
-    validarFecha(nuevaFecha, calendarioObservacion);
     actualizarReagendamiento();
     estadoCumplimiento.textContent = "";
     radiosCumplimiento[0].focus();
@@ -140,7 +152,7 @@ function iniciarListadoPlanificacion(perfil) {
   formularioCumplimiento.addEventListener("submit", async event => {
     event.preventDefault();
     if (guardandoCumplimiento || guardarCumplimiento.disabled || !puedeGuardar || !registroAbierto?.registro.id) return;
-    validarFecha(nuevaFecha, calendarioObservacion);
+    if (!campoReagendamiento.hidden) validarFechaReagendamiento();
     if (!formularioCumplimiento.reportValidity()) return;
     const { registro, celdaEstado, celdaFecha } = registroAbierto;
     const datos = new FormData(formularioCumplimiento);
@@ -170,6 +182,7 @@ function iniciarListadoPlanificacion(perfil) {
     if (!respuesta?.ok) {
       const errores = {
         datos: "No se pudo guardar. Revisá la fecha y verificá que el Apps Script esté actualizado.",
+        fechaReagendar: "Elegí una fecha igual o posterior a hoy y a la fecha programada.",
         sesion: "Tu sesión venció. Volvé al menú e ingresá nuevamente.",
         permisos: "Tu usuario no tiene permiso para guardar este registro.",
         registroAgenda: "El registro ya no está disponible para editar. Volvé a consultar la agenda."
@@ -196,12 +209,12 @@ function iniciarListadoPlanificacion(perfil) {
     ayudaSemana.hidden = !semana.value;
   }
 
-  function mesActualAgenda() {
+  function hoyAgenda() {
     const partes = new Intl.DateTimeFormat("es-AR", {
-      year: "numeric", month: "2-digit", timeZone: "America/Argentina/Buenos_Aires"
+      year: "numeric", month: "2-digit", day: "2-digit", timeZone: "America/Argentina/Buenos_Aires"
     }).formatToParts(new Date());
-    const { year, month } = Object.fromEntries(partes.map(({ type, value }) => [type, value]));
-    return `${year}-${month}`;
+    const { year, month, day } = Object.fromEntries(partes.map(({ type, value }) => [type, value]));
+    return `${year}-${month}-${day}`;
   }
 
   semana.addEventListener("change", () => {
@@ -245,7 +258,7 @@ function iniciarListadoPlanificacion(perfil) {
 
     const semanaElegida = Number(semana.value);
     const seleccion = semanaElegida ? "" : calendario.value;
-    const periodoSemana = semanaElegida ? (calendario.value.slice(0, 7) || mesActualAgenda()) : "";
+    const periodoSemana = semanaElegida ? (calendario.value || hoyAgenda()).slice(0, 7) : "";
     const filtros = filtrosListos ? { supervisor: supervisor.value, vendedor: vendedor.value } : {};
     const filtrosRemotos = esAdmin ? filtros : {};
     limpiarResultados();
@@ -293,8 +306,11 @@ function iniciarListadoPlanificacion(perfil) {
         const fechaVisible = (registro.fecha || seleccion).split("-").reverse().join("/");
         const cumplimiento = claveCumplimiento(registro.estado);
         const estadoVisible = etiquetasCumplimiento.get(cumplimiento) ?? "Sin indicar";
+        const prefijoDetalle = registro.nombrePsr + " — ";
+        const itemAnterior = registro.tipo !== "prospecto" && registro.nombrePsr && registro.detalle?.startsWith(prefijoDetalle)
+          ? registro.detalle.slice(prefijoDetalle.length) : "";
         const valores = [fechaVisible, registro.vendedor, registro.codigoPsr, registro.nombrePsr,
-          registro.acciones ?? registro.detalle, estadoVisible].map(valor => String(valor ?? ""));
+          registro.item ?? itemAnterior, registro.acciones ?? registro.detalle, estadoVisible].map(valor => String(valor ?? ""));
         for (const valor of valores) {
           const celda = document.createElement("td");
           celda.textContent = valor || "—";
@@ -322,7 +338,6 @@ function iniciarListadoPlanificacion(perfil) {
           }
           nuevaFecha.value = registro.fechaReagendar?.split("-").reverse().join("/") ?? "";
           notaReagendamiento.value = "";
-          validarFecha(nuevaFecha, calendarioObservacion);
           actualizarReagendamiento();
           dialogoObservacion.showModal();
         });
@@ -341,7 +356,7 @@ function iniciarListadoPlanificacion(perfil) {
         try {
           const { descargarExcel } = await import("./exportar-excel.js");
           await descargarExcel({
-            encabezados, filas: filasExcel, anchos: [14, 30, 15, 32, 42, 18, 48],
+            encabezados, filas: filasExcel, anchos: [14, 30, 15, 32, 24, 42, 18, 48],
             nombreHoja: "Planificación",
             archivo: `planificacion-${semanaElegida ? periodoSemana + "-semana-" + semanaElegida : seleccion || "todas-las-fechas"}.xlsx`
           });

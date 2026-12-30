@@ -283,19 +283,21 @@
   .opciones-planificacion > a { min-width: 8rem; }
 
   .pagina-agenda #consulta-agenda {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --columnas-filtros-agenda: 1;
+    grid-template-columns: minmax(0, 1.6fr) repeat(var(--columnas-filtros-agenda), minmax(0, 1fr));
     align-items: end;
   }
 
   .pagina-agenda #consulta-agenda:has(.filtro-consulta:not([hidden]) #vendedor-consulta) {
-    grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+    --columnas-filtros-agenda: 2;
   }
 
   .pagina-agenda #consulta-agenda:has(.filtro-consulta:not([hidden]) #supervisor-consulta) {
-    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+    --columnas-filtros-agenda: 3;
   }
 
-  #consulta-agenda > :is(.acciones-consulta, #ayuda-semana-consulta, #estado-consulta, #estado-filtros, .tabla-consulta) {
+  #consulta-agenda > .acciones-consulta,
+  #consulta-agenda > :is(#ayuda-semana-consulta, #estado-consulta, #estado-filtros, .tabla-consulta) {
     grid-column: 1 / -1;
   }
 
@@ -309,11 +311,11 @@
     grid-column: 1 / -1;
   }
 
-  .acciones-agendar {
+  .pagina-agenda:not(.agenda-en-modal) .acciones-agendar {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  #guardar-agenda {
+  .menu-agendar {
     grid-column: auto;
   }
 }
@@ -322,6 +324,18 @@
   :is(.pagina-agenda, .pagina-promociones).auditoria-con-barra main {
     min-height: calc(100dvh - var(--alto-perfil-auditoria));
   }
+
+  .pagina-consulta-agenda main { padding-inline: 16px; }
+
+  .pagina-agenda #consulta-agenda {
+    grid-template-columns: minmax(12rem, 1.6fr) repeat(var(--columnas-filtros-agenda), minmax(0, 1fr)) auto;
+    column-gap: 8px;
+  }
+
+  #consulta-agenda > .acciones-consulta { grid-column: auto; }
+  .acciones-consulta #buscar { min-width: 0; }
+  .acciones-consulta > .btn:not(.btn-icono-agenda) { padding-inline: 10px; }
+  .acciones-consulta #abrir-agendar:not([hidden]) { display: inline-block; }
 
   #inicio .opciones,
   #categorias {

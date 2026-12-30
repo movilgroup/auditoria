@@ -327,6 +327,7 @@ function consultarAgendaAuditoria_(cuenta, fecha, filtros = {}) {
       detalle: tipo === "prospecto" ? nombreProspecto : [fila[6], fila[7]].filter(Boolean).join(" — "),
       codigoPsr: String(fila[5] ?? ""),
       nombrePsr: String(fila[6] ?? ""),
+      item: tipo === "prospecto" ? "" : String(fila[7] ?? "").trim(),
       acciones: String(fila[8] ?? "").trim() || (tipo === "prospecto"
         ? (nombreProspecto ? "Prospecto: " + nombreProspecto : "Prospecto")
         : String(fila[7] ?? "")),
@@ -375,6 +376,11 @@ function actualizarCumplimientoAgenda_(cuenta, solicitud) {
     const vendedor = normalizarNombreAuditoria_(fila[2]);
     if (!vendedor || (alcance && !alcance.includes(vendedor))) throw new Error("registroAgenda");
 
+    if (cumplio === "no") {
+      const hoy = Utilities.formatDate(new Date(), ZONA_AGENDA, "yyyy-MM-dd");
+      const programada = normalizarFechaConsulta_(fila[12]) || normalizarFechaConsulta_(fila[0]);
+      if (fechaReagendar < hoy || fechaReagendar < programada) throw new Error("fechaReagendar");
+    }
     const estado = cumplio === "si" ? "Si" : "No";
     const agenda = cumplio === "no" ? Utilities.parseDate(fechaReagendar, ZONA_AGENDA, "yyyy-MM-dd") : fila[12];
     const observacionAnterior = String(fila[11] ?? "");

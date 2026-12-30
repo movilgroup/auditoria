@@ -198,6 +198,14 @@
     --ancho-escritorio: 72rem;
   }
 
+  .pagina-promociones main {
+    width: 100%;
+    min-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
   .pagina-agenda main {
     width: 100%;
     min-height: 100dvh;
@@ -316,7 +324,7 @@
 }
 
 @media (min-width: 64rem) {
-  .pagina-agenda.auditoria-con-barra main {
+  :is(.pagina-agenda, .pagina-promociones).auditoria-con-barra main {
     min-height: calc(100dvh - var(--alto-perfil-auditoria));
   }
 

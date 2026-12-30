@@ -57,7 +57,8 @@
     #usuario,
     #clave,
     #supervisor-auditoria,
-    #filtros-tablero-auditorias select {
+    #filtros-tablero-auditorias :is(select, input),
+    #formulario-meta-auditorias input {
       border: 1px solid #666;
       border-radius: 10px;
       padding: 14px;
@@ -133,24 +134,46 @@
     #filtros-tablero-auditorias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     #filtros-tablero-auditorias label { display: grid; gap: 6px; min-width: 0; }
     #filtros-tablero-auditorias select { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px; font-size: 14px; }
+    #formulario-fechas-auditorias, #formulario-meta-auditorias {
+      display: flex;
+      align-items: end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #formulario-fechas-auditorias label,
+    #formulario-meta-auditorias label { display: grid; gap: 6px; }
+    #formulario-fechas-auditorias :is(input, button),
+    #formulario-meta-auditorias :is(input, button) { padding: 10px; }
+    #formulario-meta-auditorias input { width: 9rem; box-sizing: border-box; }
+    #estado-meta-auditorias:empty, #estado-fechas-auditorias:empty { display: none; }
+    #estado-meta-auditorias, #estado-fechas-auditorias { margin: 0; font-size: 14px; }
+    #fechas-tablero-auditorias {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      list-style: none;
+    }
+    #fechas-tablero-auditorias:empty { display: none; }
+    #fechas-tablero-auditorias button { padding: 6px 10px; }
+    .desplazamiento-conteos-auditorias { overflow-x: auto; }
+    #tabla-tablero-auditorias :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
+    #tabla-tablero-auditorias tfoot { font-weight: bold; }
     #filtros-tablero-auditorias select:enabled:has(option:checked:not([value=""])) {
       background: #b82424;
       border-color: #b82424;
       color: #fff;
     }
     #filtros-tablero-auditorias option { background: #222; color: #fff; }
-    .panel-tabla-auditorias {
-      min-width: 0;
-      padding: 12px;
-      border: 1px solid #555;
-      border-radius: 8px;
-      background: #1e1e1e;
-    }
+    .panel-tabla-auditorias { min-width: 0; }
     .panel-tabla-auditorias > :is(h3, p) { margin: 0; font-size: 14px; }
     .panel-tabla-auditorias > p { margin-top: 10px; }
     #panel-conteos-supervisor, .detalle-tablero-auditorias { margin-top: 12px; }
     .tabla-auditorias { width: 100%; margin-top: 12px; border-collapse: collapse; }
     .tabla-auditorias :is(th, td) { padding: 8px; border-top: 1px solid #555; }
+    .tabla-auditorias thead th { background: #154d8d; color: #fff; }
     .tabla-auditorias tbody th { font-weight: normal; overflow-wrap: anywhere; }
     .tabla-conteos-auditorias :is(th, td):last-child { text-align: right; }
     .detalle-tablero-auditorias { display: grid; gap: 12px; align-items: start; }
@@ -161,7 +184,16 @@
     .tipo-auditoria[data-tipo="clausurado"] { background: #63252d; color: #ffd5dc; }
     .tipo-auditoria[data-tipo="prospecto"] { background: #563b15; color: #ffe1a3; }
     @media (min-width: 48rem) {
-      #filtros-tablero-auditorias { grid-template-columns: repeat(3, minmax(0, .85fr)) repeat(2, minmax(0, 1.25fr)); }
+      .container-box:has(#auditorias:not([hidden])) {
+        width: 100%;
+        min-height: calc(100dvh - var(--alto-perfil-auditoria, 0px));
+        max-width: none;
+        margin: 0;
+        padding-inline: 16px;
+        border: 0;
+        border-radius: 0;
+      }
+      #filtros-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, .7fr)) minmax(0, 1.5fr) repeat(2, minmax(0, 1.15fr)); }
       .detalle-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     #estado-tablero-auditorias:empty { display: none; }
@@ -264,7 +296,7 @@
     #estado-smax, #estado-formulario-smax { text-align: left; }
     #estado-smax:empty, #estado-formulario-smax:empty { display: none; }
     #ultimos-smax { margin: 20px 0; text-align: left; }
-    .tabla-smax { margin-inline: 1px; overflow-x: auto; border: 1px solid #555; border-radius: 10px; }
+    .tabla-smax { margin-inline: 2px; overflow-x: auto; border: 1px solid #555; border-radius: 10px; }
     .tabla-smax table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 11px; }
     .tabla-smax th, .tabla-smax td { padding: 4px 6px; vertical-align: middle; text-align: left; }
     .tabla-smax th { background: #303030; white-space: nowrap; }
@@ -470,27 +502,33 @@
           <div id="filtros-tablero-auditorias" aria-label="Filtros de auditorías" role="group" hidden>
             <label>Año <select id="anio-tablero-auditorias"><option value="">Todos</option></select></label>
             <label>Mes <select id="mes-tablero-auditorias"><option value="">Todos</option></select></label>
-            <label>Semana
-              <select id="semana-tablero-auditorias" disabled>
-                <option value="">Todas</option>
-                <option value="1">Semana 1 · 1 al 7</option>
-                <option value="2">Semana 2 · 8 al 14</option>
-                <option value="3">Semana 3 · 15 al 21</option>
-                <option value="4">Semana 4 · 22 al 28</option>
-                <option value="5">Semana 5 · 29 al 31</option>
-              </select>
-            </label>
+            <form id="formulario-fechas-auditorias">
+              <label>Fecha <input id="fecha-tablero-auditorias" type="date" aria-describedby="estado-fechas-auditorias" required disabled></label>
+              <button id="agregar-fecha-auditorias" class="btn-menu" type="submit" disabled>Agregar fecha</button>
+            </form>
             <label>Supervisor <select id="supervisor-tablero-auditorias"><option value="">Todos</option></select></label>
             <label>Vendedor <select id="vendedor-tablero-auditorias"><option value="">Todos</option></select></label>
+            <ul id="fechas-tablero-auditorias" aria-label="Fechas seleccionadas"></ul>
           </div>
+          <p id="estado-fechas-auditorias" role="status"></p>
+          <form id="formulario-meta-auditorias" hidden>
+            <label for="meta-tablero-auditorias">Meta semanal de auditorías
+              <input id="meta-tablero-auditorias" type="number" min="0" max="9007199254740991" step="1" required>
+            </label>
+            <button id="guardar-meta-auditorias" class="btn-menu" type="submit">Guardar meta semanal</button>
+            <p id="estado-meta-auditorias" role="status"></p>
+          </form>
         </div>
         <p id="estado-tablero-auditorias" role="status"></p>
         <section id="panel-conteos-supervisor" class="panel-tabla-auditorias" aria-labelledby="titulo-conteos-supervisor" hidden>
           <h3 id="titulo-conteos-supervisor">Cantidad de auditorías</h3>
-          <table id="tabla-tablero-auditorias" class="tabla-auditorias tabla-conteos-auditorias" aria-label="Auditorías por supervisor" hidden>
-            <thead><tr><th scope="col">Supervisor</th><th scope="col">Cantidad</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="desplazamiento-conteos-auditorias" role="region" aria-label="Conteos de auditorías" tabindex="0">
+            <table id="tabla-tablero-auditorias" class="tabla-auditorias tabla-conteos-auditorias" aria-label="Auditorías por supervisor" hidden>
+              <thead><tr><th scope="col">Supervisor</th><th scope="col">Total</th><th scope="col">% Logro</th></tr></thead>
+              <tbody></tbody>
+              <tfoot></tfoot>
+            </table>
+          </div>
           <p id="estado-conteos-supervisor" hidden>No hay auditorías para esta selección.</p>
         </section>
         <div id="paneles-vendedores-auditorias" class="detalle-tablero-auditorias" hidden>
@@ -568,9 +606,22 @@
     const supervisorTablero = document.getElementById("supervisor-tablero-auditorias");
     const vendedorTablero = document.getElementById("vendedor-tablero-auditorias");
     const mesTablero = document.getElementById("mes-tablero-auditorias");
-    const semanaTablero = document.getElementById("semana-tablero-auditorias");
+    const formularioFechasTablero = document.getElementById("formulario-fechas-auditorias");
+    const fechaTablero = document.getElementById("fecha-tablero-auditorias");
+    const agregarFechaTablero = document.getElementById("agregar-fecha-auditorias");
+    const listaFechasTablero = document.getElementById("fechas-tablero-auditorias");
+    const estadoFechasTablero = document.getElementById("estado-fechas-auditorias");
+    const formularioMetaAuditorias = document.getElementById("formulario-meta-auditorias");
+    const metaTablero = document.getElementById("meta-tablero-auditorias");
+    const guardarMetaTablero = document.getElementById("guardar-meta-auditorias");
+    const estadoMetaTablero = document.getElementById("estado-meta-auditorias");
+    const fechasSeleccionadas = new Set();
     let desgloseAuditorias = [];
     let ultimasAuditorias = null;
+    let metaSemanalAuditorias = null;
+    const porcentajeMetaAuditorias = new Intl.NumberFormat("es-AR", {
+      style: "percent", maximumFractionDigits: 0
+    });
     let vistaTablero = 0;
     let perfil = null;
     let supervisores = [];
@@ -595,6 +646,11 @@
       estadoTablero.textContent = "";
       totalAuditorias.textContent = totalSupervisoresActivos.textContent = totalVendedoresAuditados.textContent = "—";
       panelConteosSupervisor.hidden = panelesVendedores.hidden = filtrosTablero.hidden = true;
+      formularioMetaAuditorias.hidden = true;
+      metaSemanalAuditorias = null;
+      estadoFechasTablero.textContent = estadoMetaTablero.textContent = "";
+      fechasSeleccionadas.clear();
+      pintarFechasTablero();
       let respuesta;
       try {
         respuesta = await sesionAuditoria.consultar("resumenAuditorias");
@@ -633,9 +689,14 @@
       cargarOpcionesTablero(mesTablero, meses, mes => nombreMes.format(new Date(`2000-${mes}-01T00:00:00Z`)));
       anioTablero.value = anioActual;
       mesTablero.value = mesActual;
-      semanaTablero.value = "";
-      semanaTablero.disabled = respuesta.incluyeSemanas !== true;
-      semanaTablero.title = semanaTablero.disabled ? "Actualizá el Apps Script para usar el filtro Semana." : "";
+      fechaTablero.value = "";
+      fechaTablero.disabled = agregarFechaTablero.disabled = respuesta.incluyeFechas !== true;
+      if (fechaTablero.disabled) estadoFechasTablero.textContent = "Actualizá el Apps Script para filtrar por varias fechas.";
+      formularioMetaAuditorias.hidden = !Object.hasOwn(respuesta, "metaAuditorias");
+      if (!formularioMetaAuditorias.hidden) {
+        metaSemanalAuditorias = respuesta.metaAuditorias;
+        metaTablero.value = metaSemanalAuditorias ?? "";
+      }
       supervisorTablero.value = "";
       vendedorTablero.value = "";
       actualizarSupervisoresTablero();
@@ -651,11 +712,74 @@
       selector.disabled = !valores.length;
     }
 
-    function coincidePeriodoTablero({ mes, semana }) {
+    function coincideMesTablero(mes) {
       return (!anioTablero.value || mes.slice(0, 4) === anioTablero.value)
-        && (!mesTablero.value || mes.slice(5, 7) === mesTablero.value)
-        && (!semanaTablero.value || semana === Number(semanaTablero.value));
+        && (!mesTablero.value || mes.slice(5, 7) === mesTablero.value);
     }
+
+    function coincidePeriodoTablero({ mes, fecha }) {
+      return coincideMesTablero(mes) && (!fechasSeleccionadas.size || fechasSeleccionadas.has(fecha));
+    }
+
+    function pintarFechasTablero() {
+      listaFechasTablero.replaceChildren();
+      for (const fecha of [...fechasSeleccionadas].sort()) {
+        const visible = fecha.split("-").reverse().join("/");
+        const elemento = document.createElement("li");
+        const quitar = document.createElement("button");
+        quitar.className = "btn-menu";
+        quitar.type = "button";
+        quitar.textContent = visible + " ×";
+        quitar.setAttribute("aria-label", "Quitar fecha " + visible);
+        quitar.addEventListener("click", () => {
+          fechasSeleccionadas.delete(fecha);
+          pintarFechasTablero();
+          actualizarSupervisoresTablero();
+          filtrarTableroAuditorias();
+          fechaTablero.focus();
+        });
+        elemento.append(quitar);
+        listaFechasTablero.append(elemento);
+      }
+    }
+
+    formularioFechasTablero.addEventListener("submit", event => {
+      event.preventDefault();
+      if (!fechaTablero.value || fechaTablero.disabled) return;
+      if (!coincideMesTablero(fechaTablero.value.slice(0, 7))) {
+        estadoFechasTablero.textContent = "Elegí una fecha del año y mes seleccionados, o cambiá esos filtros.";
+        return;
+      }
+      estadoFechasTablero.textContent = "";
+      fechasSeleccionadas.add(fechaTablero.value);
+      fechaTablero.value = "";
+      pintarFechasTablero();
+      actualizarSupervisoresTablero();
+      filtrarTableroAuditorias();
+    });
+
+    formularioMetaAuditorias.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (guardarMetaTablero.disabled || formularioMetaAuditorias.hidden || !formularioMetaAuditorias.reportValidity()) return;
+      const vista = vistaTablero;
+      guardarMetaTablero.disabled = metaTablero.disabled = true;
+      estadoMetaTablero.textContent = "Guardando meta…";
+      let respuesta;
+      try {
+        respuesta = await sesionAuditoria.consultar("guardarMetaAuditorias", { cantidad: metaTablero.valueAsNumber });
+      } catch {
+        respuesta = {};
+      } finally {
+        guardarMetaTablero.disabled = metaTablero.disabled = false;
+      }
+      if (vista !== vistaTablero) return;
+      if (respuesta?.ok) {
+        metaSemanalAuditorias = respuesta.metaAuditorias;
+        metaTablero.value = metaSemanalAuditorias;
+        filtrarTableroAuditorias();
+      }
+      estadoMetaTablero.textContent = respuesta?.ok ? "Meta semanal guardada." : "No se pudo guardar la meta semanal. Volvé a intentar.";
+    });
 
     function registrosDelPeriodoTablero() {
       return [...desgloseAuditorias, ...(ultimasAuditorias ?? [])].filter(coincidePeriodoTablero);
@@ -684,19 +808,30 @@
         && (!vendedorElegido || fila.vendedor === vendedorElegido);
       const porSupervisor = new Map();
       const porVendedor = new Map();
-      for (const { supervisor, vendedor, cantidad } of desgloseAuditorias.filter(coincide)) {
-        porSupervisor.set(supervisor, (porSupervisor.get(supervisor) ?? 0) + cantidad);
+      for (const { supervisor, vendedor, cantidad, fecha } of desgloseAuditorias.filter(coincide)) {
+        const fila = porSupervisor.get(supervisor) || { supervisor, cantidad: 0, porFecha: new Map() };
+        fila.cantidad += cantidad;
+        fila.porFecha.set(fecha, (fila.porFecha.get(fecha) ?? 0) + cantidad);
+        porSupervisor.set(supervisor, fila);
         if (vendedor) porVendedor.set(vendedor, (porVendedor.get(vendedor) ?? 0) + cantidad);
       }
-      mostrarConteosAuditorias([...porSupervisor].map(([supervisor, cantidad]) => ({ supervisor, cantidad })), porVendedor.size);
+      mostrarConteosAuditorias([...porSupervisor.values()], porVendedor.size);
       mostrarTablaConteos(tablaConteosVendedor, porVendedor);
       estadoConteosVendedor.hidden = porVendedor.size > 0;
       mostrarUltimasAuditorias(ultimasAuditorias?.filter(coincide));
     }
 
-    anioTablero.addEventListener("change", actualizarSupervisoresTablero);
-    mesTablero.addEventListener("change", actualizarSupervisoresTablero);
-    semanaTablero.addEventListener("change", actualizarSupervisoresTablero);
+    function actualizarPeriodoTablero() {
+      for (const fecha of fechasSeleccionadas) {
+        if (!coincideMesTablero(fecha.slice(0, 7))) fechasSeleccionadas.delete(fecha);
+      }
+      if (!fechaTablero.disabled) estadoFechasTablero.textContent = "";
+      pintarFechasTablero();
+      actualizarSupervisoresTablero();
+    }
+
+    anioTablero.addEventListener("change", actualizarPeriodoTablero);
+    mesTablero.addEventListener("change", actualizarPeriodoTablero);
     supervisorTablero.addEventListener("change", actualizarVendedoresTablero);
     filtrosTablero.addEventListener("change", filtrarTableroAuditorias);
 
@@ -730,26 +865,56 @@
 
     function mostrarConteosAuditorias(grupos, vendedoresAuditados) {
       const numeros = new Intl.NumberFormat("es-AR");
-      totalAuditorias.textContent = numeros.format(grupos.reduce((total, grupo) => total + grupo.cantidad, 0));
+      const totalAuditoriasFiltradas = grupos.reduce((total, grupo) => total + grupo.cantidad, 0);
+      totalAuditorias.textContent = numeros.format(totalAuditoriasFiltradas);
       totalSupervisoresActivos.textContent = numeros.format(grupos.length);
       totalVendedoresAuditados.textContent = vendedoresAuditados === undefined ? "—" : numeros.format(vendedoresAuditados);
       estadoConteosSupervisor.hidden = grupos.length > 0;
-      mostrarTablaConteos(tablaTablero, grupos.map(({ supervisor, cantidad }) => [supervisor, cantidad]));
+      const fechas = [...fechasSeleccionadas].sort();
+      const encabezado = tablaTablero.tHead.rows[0];
+      encabezado.replaceChildren();
+      for (const titulo of ["Supervisor", ...fechas.map(fecha => fecha.split("-").reverse().join("/")), "Total", "% Logro"]) {
+        const celda = document.createElement("th");
+        celda.scope = "col";
+        celda.textContent = titulo;
+        encabezado.append(celda);
+      }
+      const filas = grupos.map(({ supervisor, cantidad, porFecha }) =>
+        [supervisor, cantidad, ...fechas.map(fecha => porFecha?.get(fecha) ?? 0)]);
+      mostrarTablaConteos(tablaTablero, filas, formatoLogroAuditorias);
+      tablaTablero.hidden = !grupos.length && !fechas.length;
+      const pie = tablaTablero.tFoot;
+      pie.replaceChildren();
+      const filaTotal = pie.insertRow();
+      const etiqueta = document.createElement("th");
+      etiqueta.scope = "row";
+      etiqueta.textContent = "Total de auditorías";
+      filaTotal.append(etiqueta);
+      for (const [indice] of fechas.entries()) {
+        filaTotal.insertCell().textContent = numeros.format(filas.reduce((total, fila) => total + fila[indice + 2], 0));
+      }
+      filaTotal.insertCell().textContent = totalAuditorias.textContent;
+      filaTotal.insertCell().textContent = formatoLogroAuditorias(totalAuditoriasFiltradas);
     }
 
-    function mostrarTablaConteos(tabla, conteos) {
+    function formatoLogroAuditorias(cantidad) {
+      return metaSemanalAuditorias > 0 ? porcentajeMetaAuditorias.format(cantidad / metaSemanalAuditorias) : "—";
+    }
+
+    function mostrarTablaConteos(tabla, conteos, formatoUltimaColumna) {
       const grupos = [...conteos].sort(([nombreA, cantidadA], [nombreB, cantidadB]) =>
         cantidadB - cantidadA || nombreA.localeCompare(nombreB, "es"));
       const numeros = new Intl.NumberFormat("es-AR");
       const cuerpo = tabla.tBodies[0];
       cuerpo.replaceChildren();
-      for (const [etiqueta, cantidad] of grupos) {
+      for (const [etiqueta, cantidad, ...porFecha] of grupos) {
         const fila = cuerpo.insertRow();
         const nombre = document.createElement("th");
         nombre.scope = "row";
         nombre.textContent = etiqueta;
         fila.append(nombre);
-        fila.insertCell().textContent = numeros.format(cantidad);
+        for (const valor of [...porFecha, cantidad]) fila.insertCell().textContent = numeros.format(valor);
+        if (formatoUltimaColumna) fila.insertCell().textContent = formatoUltimaColumna(cantidad);
       }
       tabla.hidden = !grupos.length;
     }

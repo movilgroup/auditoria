@@ -1,5 +1,6 @@
 const ID_PLANILLA_ACCESO = "1Ff3uHywqnXqFBrVNUyoaWsJLaOsct2HlhshucjopkgI";
 const ID_PLANILLA_AUDITORIAS = "1lp5bO7UNnv2qycSZDCnOrv_O-SdzO3Z-XyGpUuZivT8";
+const CLAVE_META_AUDITORIAS = "AUDITORIA_META_CANTIDAD";
 const DURACION_SESION = 6 * 60 * 60;
 
 function responderAcceso_(accion, solicitud) {
@@ -10,6 +11,8 @@ function responderAcceso_(accion, solicitud) {
       respuesta = atenderSmax_(accion, cuentaDeSesion_(solicitud.token), solicitud);
     } else if (accion === "resumenAuditorias") {
       respuesta = resumenAuditorias_(cuentaDeSesion_(solicitud.token));
+    } else if (accion === "guardarMetaAuditorias") {
+      respuesta = guardarMetaAuditorias_(cuentaDeSesion_(solicitud.token), solicitud.cantidad);
     } else if (accion === "asignarAgenda") {
       const cuenta = cuentaDeSesion_(solicitud.token);
       respuesta = asignarAgenda_(cuenta, solicitud.registros);
@@ -61,12 +64,23 @@ function responderAcceso_(accion, solicitud) {
   return ContentService.createTextOutput(JSON.stringify(respuesta)).setMimeType(ContentService.MimeType.JSON);
 }
 
+function guardarMetaAuditorias_(cuenta, cantidad) {
+  if (!["gerencia", "backoffice"].includes(cuenta.rol)) throw new Error("permisos");
+  if (!Number.isSafeInteger(cantidad) || cantidad < 0) throw new Error("datos");
+  PropertiesService.getScriptProperties().setProperty(CLAVE_META_AUDITORIAS, String(cantidad));
+  return { ok: true, metaAuditorias: cantidad };
+}
+
 function resumenAuditorias_(cuenta) {
   if (!["gerencia", "backoffice"].includes(cuenta.rol)) throw new Error("permisos");
+  const valorMeta = PropertiesService.getScriptProperties().getProperty(CLAVE_META_AUDITORIAS);
+  const metaAuditorias = valorMeta === null ? null : Number(valorMeta);
   const hoja = SpreadsheetApp.openById(ID_PLANILLA_AUDITORIAS).getSheetByName("Auditorias");
   if (!hoja) throw new Error("servicio");
   const totalFilas = hoja.getLastRow();
-  if (totalFilas < 2) return { supervisores: [], desglose: [], ultimas: [], incluyeSemanas: true };
+  if (totalFilas < 2) {
+    return { supervisores: [], desglose: [], ultimas: [], incluyeSemanas: true, incluyeFechas: true, metaAuditorias };
+  }
 
   // A–D: fecha de carga, supervisor, categoría y caminante (vendedor).
   const filas = hoja.getRange(2, 1, totalFilas - 1, 4).getValues();
@@ -90,8 +104,9 @@ function resumenAuditorias_(cuenta) {
     const mes = /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(fecha) ? fecha.slice(0, 7) : "";
     const dia = mes ? Number(fecha.slice(8, 10)) : 0;
     const semana = dia >= 1 && dia <= 31 ? Math.ceil(dia / 7) : null;
-    const id = JSON.stringify([clave, claveVendedor, mes, semana]);
-    const datos = { supervisor: nombreSupervisor, vendedor: vendedores.get(claveVendedor), mes, semana };
+    const fechaDia = semana === null ? "" : fecha;
+    const id = JSON.stringify([clave, claveVendedor, mes, fechaDia]);
+    const datos = { supervisor: nombreSupervisor, vendedor: vendedores.get(claveVendedor), mes, semana, fecha: fechaDia };
     if (["auditoria", "auditorias"].includes(normalizarNombreAuditoria_(tipo))) {
       const grupo = porSupervisor.get(clave) || { supervisor: nombreSupervisor, cantidad: 0 };
       grupo.cantidad++;
@@ -110,7 +125,7 @@ function resumenAuditorias_(cuenta) {
     }
   }
   return { supervisores: [...porSupervisor.values()], desglose: [...desglose.values()],
-    ultimas: [...ultimas.values()], incluyeSemanas: true };
+    ultimas: [...ultimas.values()], incluyeSemanas: true, incluyeFechas: true, metaAuditorias };
 }
 
 function ingresarAuditoria_(solicitud) {

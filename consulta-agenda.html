@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#000000">
   <title>Consulta de agenda</title>
   <link rel="icon" href="logo_movil.png" type="image/png">
-  <link rel="stylesheet" href="planificacion.css?v=filtros-semana">
+  <link rel="stylesheet" href="planificacion.css?v=acciones-consulta">
   <link rel="stylesheet" href="loader-auditoria.css">
-  <link rel="stylesheet" href="auditoria-responsive.css?v=semana-agenda">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=acciones-consulta">
 </head>
 <body class="pagina-agenda pagina-consulta-agenda">
   <div id="loader" role="status" aria-label="Consultando agenda" hidden>
@@ -23,12 +23,15 @@
     <form id="consulta-agenda" class="controles formulario-agenda">
       <div class="campo">
         <label for="fecha-consulta">Fecha</label>
-        <div class="selector-fecha">
-          <input id="fecha-consulta" type="text" placeholder="dd/mm/aaaa" maxlength="10" required>
-          <label class="calendario-fecha">
-            <span aria-hidden="true">📅</span>
-            <input id="calendario-consulta" type="date" aria-label="Elegir fecha en el calendario">
-          </label>
+        <div class="fecha-y-todas-consulta">
+          <div class="selector-fecha">
+            <input id="fecha-consulta" type="text" placeholder="dd/mm/aaaa" maxlength="10" required>
+            <label class="calendario-fecha">
+              <span aria-hidden="true">📅</span>
+              <input id="calendario-consulta" type="date" aria-label="Elegir fecha en el calendario">
+            </label>
+          </div>
+          <button id="ver-todas-fechas" class="btn btn-menu" type="button" hidden disabled>Ver todas las fechas</button>
         </div>
       </div>
       <div class="campo">
@@ -52,14 +55,11 @@
       </div>
       <div class="acciones-consulta">
         <button id="buscar" class="btn" type="submit" disabled>Consultar</button>
-        <div class="acciones-historial">
-          <button id="ver-todas-fechas" class="btn btn-menu" type="submit" formnovalidate hidden disabled>Ver todas las fechas</button>
-          <button id="descargar-agenda" class="btn btn-menu btn-icono-agenda" type="submit" formnovalidate aria-label="Descargar Excel" title="Descargar Excel" hidden disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>
-            </svg>
-          </button>
-        </div>
+        <button id="descargar-agenda" class="btn btn-menu btn-icono-agenda" type="submit" formnovalidate aria-label="Descargar Excel" title="Descargar Excel" hidden disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>
+          </svg>
+        </button>
       </div>
       <p id="ayuda-semana-consulta" hidden>La semana usa el mes de la fecha elegida. Si dejás Fecha vacía, se usa el mes actual.</p>
       <p id="estado-filtros" role="status" hidden></p>
@@ -134,7 +134,7 @@
   </template>
   <script src="agenda-config.js"></script>
   <script src="auditoria-sesion.js?v=cabecera-escritorio"></script>
-  <script src="listado-planificacion.js?v=semana-agenda"></script>
+  <script src="listado-planificacion.js?v=acciones-consulta"></script>
   <script>
     if (!sesionAuditoria.configurada) {
       iniciarListadoPlanificacion();

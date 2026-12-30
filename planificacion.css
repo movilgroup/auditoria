@@ -259,18 +259,27 @@ h1 {
   display: none;
 }
 
+.fecha-y-todas-consulta,
 .acciones-consulta {
-  display: grid;
-  gap: 8px;
-}
-
-.acciones-historial {
-  display: none;
-}
-
-.acciones-historial:has(button:not([hidden])) {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+.fecha-y-todas-consulta .selector-fecha {
+  flex: 1;
+  min-width: 0;
+}
+
+#ver-todas-fechas {
+  flex: 0 1 auto;
+  max-width: 48%;
+  min-height: 44px;
+  padding: 6px 8px;
+}
+
+.acciones-consulta #buscar {
+  min-width: 8rem;
 }
 
 .btn-icono-agenda:not([hidden]) {

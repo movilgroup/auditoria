@@ -225,11 +225,16 @@ function iniciarListadoPlanificacion(perfil) {
   });
   vendedor.addEventListener("change", limpiarResultados);
 
-  formulario.addEventListener("submit", async event => {
+  formulario.addEventListener("submit", event => {
     event.preventDefault();
+    void consultarAgenda(event.submitter);
+  });
+  verTodasFechas.addEventListener("click", () => void consultarAgenda(verTodasFechas));
+
+  async function consultarAgenda(accion) {
     if (buscar.disabled) return;
-    const exportar = puedeExportar && event.submitter === descargar;
-    const verHistorial = esAdmin && (event.submitter === verTodasFechas || (exportar && !fecha.value.trim() && !semana.value));
+    const exportar = puedeExportar && accion === descargar;
+    const verHistorial = esAdmin && (accion === verTodasFechas || (exportar && !fecha.value.trim() && !semana.value));
     if (verHistorial) {
       fecha.value = "";
       semana.value = "";
@@ -357,7 +362,7 @@ function iniciarListadoPlanificacion(perfil) {
       supervisor.disabled = !esAdmin || !filtrosListos;
       vendedor.disabled = !filtrosListos;
     }
-  });
+  }
 
   buscar.disabled = !sesionAuditoria.configurada;
   verTodasFechas.hidden = !esAdmin;

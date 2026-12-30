@@ -30,6 +30,10 @@
       background: #111;
     }
 
+    @media (min-width: 64rem) {
+      .pagina-lotes.preparando-escritorio main { visibility: hidden; }
+    }
+
     .logo {
       width: 118px;
       margin: 0 auto 12px;
@@ -440,7 +444,7 @@
   </style>
   <link rel="stylesheet" href="auditoria-responsive.css?v=cabecera-escritorio">
 </head>
-<body class="pagina-lotes">
+<body class="pagina-lotes preparando-escritorio">
   <main>
     <img class="logo" src="logo_claro-removebg-preview.png" alt="Claro">
     <h1>Lotes</h1>
@@ -555,7 +559,7 @@
     </form>
   </dialog>
   <script src="agenda-config.js"></script>
-  <script src="auditoria-sesion.js?v=cabecera-escritorio"></script>
+  <script src="auditoria-sesion.js?v=lotes-escritorio"></script>
   <script>
     const formularioLote = document.querySelector(".lote-form");
     const listaLotes = document.getElementById("lista-lotes");
@@ -820,6 +824,8 @@
           return null;
         }
         if (!perfil) throw new Error("No se pudo verificar la sesión");
+        await sesionAuditoria.esperarEscritorio();
+        document.body.classList.remove("preparando-escritorio");
         const respuesta = await fetch("productos_vendidos.json", { cache: "no-store" });
         if (!respuesta.ok) throw new Error(`Error HTTP ${respuesta.status}`);
         const datos = await respuesta.json();
@@ -836,6 +842,7 @@
         botonAbrirSecuencia.disabled = false;
       })
       .catch((error) => {
+        document.body.classList.remove("preparando-escritorio");
         console.error("Error cargando productos vendidos:", error);
         aviso.textContent = "No se pudieron cargar los lotes. Recargá la página para reintentar.";
         aviso.hidden = false;

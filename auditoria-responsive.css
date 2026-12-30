@@ -288,20 +288,15 @@
   }
 
   .pagina-agenda #consulta-agenda:has(.filtro-consulta:not([hidden]) #vendedor-consulta) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
   }
 
   .pagina-agenda #consulta-agenda:has(.filtro-consulta:not([hidden]) #supervisor-consulta) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
   }
 
   #consulta-agenda > :is(.acciones-consulta, #ayuda-semana-consulta, #estado-consulta, #estado-filtros, .tabla-consulta) {
     grid-column: 1 / -1;
-  }
-
-  .acciones-consulta > #buscar {
-    justify-self: start;
-    min-width: 8rem;
   }
 
   .formulario-agenda-agendar {
@@ -326,11 +321,6 @@
 @media (min-width: 64rem) {
   :is(.pagina-agenda, .pagina-promociones).auditoria-con-barra main {
     min-height: calc(100dvh - var(--alto-perfil-auditoria));
-  }
-
-  .acciones-consulta {
-    display: flex;
-    flex-wrap: wrap;
   }
 
   #inicio .opciones,

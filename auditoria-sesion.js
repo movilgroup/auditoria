@@ -58,6 +58,9 @@ const sesionAuditoria = (() => {
 
   return {
     url, configurada,
+    async esperarEscritorio() {
+      await moduloEscritorio?.catch(() => {});
+    },
     token: () => sessionStorage.getItem(claveSesion),
     async ingresar(usuario, clave) {
       const resultado = await solicitar("ingresar", { usuario, clave });

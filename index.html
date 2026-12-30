@@ -134,16 +134,50 @@
     #filtros-tablero-auditorias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     #filtros-tablero-auditorias label { display: grid; gap: 6px; min-width: 0; }
     #filtros-tablero-auditorias select { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px; font-size: 14px; }
-    #formulario-fechas-auditorias, #formulario-meta-auditorias {
+    #formulario-meta-auditorias {
       display: flex;
       align-items: end;
       flex-wrap: wrap;
       gap: 8px;
     }
-    #formulario-fechas-auditorias label,
     #formulario-meta-auditorias label { display: grid; gap: 6px; }
-    #formulario-fechas-auditorias :is(input, button),
+    #abrir-fechas-auditorias,
     #formulario-meta-auditorias :is(input, button) { padding: 10px; }
+    #dialogo-fechas-auditorias {
+      box-sizing: border-box;
+      width: min(25rem, calc(100% - 24px));
+      padding: 16px;
+      border: 1px solid #555;
+      border-radius: 12px;
+      background: #222;
+      color: #fff;
+    }
+    #dialogo-fechas-auditorias::backdrop { background: rgba(0, 0, 0, .75); }
+    #titulo-fechas-auditorias { margin: 0 0 12px; font-size: 18px; }
+    .navegacion-calendario-auditorias, .acciones-calendario-auditorias {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .acciones-calendario-auditorias { justify-content: flex-end; }
+    .navegacion-calendario-auditorias button { min-width: 36px; }
+    #dias-calendario-auditorias {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      margin: 12px 0;
+      text-align: center;
+    }
+    #dias-calendario-auditorias button {
+      min-height: 36px;
+      border: 1px solid #666;
+      border-radius: 6px;
+      background: #303030;
+      color: #fff;
+      cursor: pointer;
+    }
+    #dias-calendario-auditorias button[aria-pressed="true"] { background: #b71c1c; }
     #formulario-meta-auditorias input { width: 9rem; box-sizing: border-box; }
     #estado-meta-auditorias:empty, #estado-fechas-auditorias:empty { display: none; }
     #estado-meta-auditorias, #estado-fechas-auditorias { margin: 0; font-size: 14px; }
@@ -178,6 +212,7 @@
     .tabla-conteos-auditorias :is(th, td):last-child { text-align: right; }
     .detalle-tablero-auditorias { display: grid; gap: 12px; align-items: start; }
     .detalle-tablero-auditorias .tabla-auditorias { font-size: 14px; background: #1e1e1e; }
+    #tabla-conteos-vendedor { width: auto; max-width: 100%; }
     .tipo-auditoria { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #343434; color: #eee; font-size: 12px; overflow-wrap: anywhere; }
     .tipo-auditoria[data-tipo="auditoria"] { background: #24496a; color: #d4edff; }
     .tipo-auditoria[data-tipo="acompanamiento"] { background: #154638; color: #c6f8da; }
@@ -502,15 +537,26 @@
           <div id="filtros-tablero-auditorias" aria-label="Filtros de auditorías" role="group" hidden>
             <label>Año <select id="anio-tablero-auditorias"><option value="">Todos</option></select></label>
             <label>Mes <select id="mes-tablero-auditorias"><option value="">Todos</option></select></label>
-            <form id="formulario-fechas-auditorias">
-              <label>Fecha <input id="fecha-tablero-auditorias" type="date" aria-describedby="estado-fechas-auditorias" required disabled></label>
-              <button id="agregar-fecha-auditorias" class="btn-menu" type="submit" disabled>Agregar fecha</button>
-            </form>
+            <button id="abrir-fechas-auditorias" class="btn-menu" type="button" aria-haspopup="dialog" aria-describedby="estado-fechas-auditorias" disabled>Seleccionar fechas</button>
             <label>Supervisor <select id="supervisor-tablero-auditorias"><option value="">Todos</option></select></label>
             <label>Vendedor <select id="vendedor-tablero-auditorias"><option value="">Todos</option></select></label>
             <ul id="fechas-tablero-auditorias" aria-label="Fechas seleccionadas"></ul>
           </div>
           <p id="estado-fechas-auditorias" role="status"></p>
+          <dialog id="dialogo-fechas-auditorias" aria-labelledby="titulo-fechas-auditorias">
+            <h3 id="titulo-fechas-auditorias">Seleccionar fechas</h3>
+            <div class="navegacion-calendario-auditorias">
+              <button id="mes-anterior-auditorias" type="button" aria-label="Período anterior">‹</button>
+              <strong id="mes-calendario-auditorias" aria-live="polite"></strong>
+              <button id="mes-siguiente-auditorias" type="button" aria-label="Período siguiente">›</button>
+            </div>
+            <div id="dias-calendario-auditorias" role="group" aria-label="Días del calendario"></div>
+            <div class="acciones-calendario-auditorias">
+              <output id="cantidad-fechas-auditorias"></output>
+              <form method="dialog"><button class="btn-menu" type="submit">Cancelar</button></form>
+              <button id="agregar-fecha-auditorias" class="btn-menu" type="button">Agregar fechas</button>
+            </div>
+          </dialog>
           <form id="formulario-meta-auditorias" hidden>
             <label for="meta-tablero-auditorias">Meta semanal de auditorías
               <input id="meta-tablero-auditorias" type="number" min="0" max="9007199254740991" step="1" required>
@@ -606,8 +652,13 @@
     const supervisorTablero = document.getElementById("supervisor-tablero-auditorias");
     const vendedorTablero = document.getElementById("vendedor-tablero-auditorias");
     const mesTablero = document.getElementById("mes-tablero-auditorias");
-    const formularioFechasTablero = document.getElementById("formulario-fechas-auditorias");
-    const fechaTablero = document.getElementById("fecha-tablero-auditorias");
+    const abrirFechasTablero = document.getElementById("abrir-fechas-auditorias");
+    const dialogoFechasTablero = document.getElementById("dialogo-fechas-auditorias");
+    const calendarioTablero = document.getElementById("dias-calendario-auditorias");
+    const tituloMesCalendario = document.getElementById("mes-calendario-auditorias");
+    const mesAnteriorCalendario = document.getElementById("mes-anterior-auditorias");
+    const mesSiguienteCalendario = document.getElementById("mes-siguiente-auditorias");
+    const cantidadFechasTablero = document.getElementById("cantidad-fechas-auditorias");
     const agregarFechaTablero = document.getElementById("agregar-fecha-auditorias");
     const listaFechasTablero = document.getElementById("fechas-tablero-auditorias");
     const estadoFechasTablero = document.getElementById("estado-fechas-auditorias");
@@ -616,6 +667,12 @@
     const guardarMetaTablero = document.getElementById("guardar-meta-auditorias");
     const estadoMetaTablero = document.getElementById("estado-meta-auditorias");
     const fechasSeleccionadas = new Set();
+    let fechasPendientes = new Set();
+    let mesCalendario;
+    let periodoActualTablero;
+    const formatoMesCalendario = new Intl.DateTimeFormat("es-AR", {
+      year: "numeric", month: "long", timeZone: "UTC"
+    });
     let desgloseAuditorias = [];
     let ultimasAuditorias = null;
     let metaSemanalAuditorias = null;
@@ -689,9 +746,9 @@
       cargarOpcionesTablero(mesTablero, meses, mes => nombreMes.format(new Date(`2000-${mes}-01T00:00:00Z`)));
       anioTablero.value = anioActual;
       mesTablero.value = mesActual;
-      fechaTablero.value = "";
-      fechaTablero.disabled = agregarFechaTablero.disabled = respuesta.incluyeFechas !== true;
-      if (fechaTablero.disabled) estadoFechasTablero.textContent = "Actualizá el Apps Script para filtrar por varias fechas.";
+      periodoActualTablero = `${anioActual}-${mesActual}`;
+      abrirFechasTablero.disabled = respuesta.incluyeFechas !== true;
+      if (abrirFechasTablero.disabled) estadoFechasTablero.textContent = "Actualizá el Apps Script para filtrar por varias fechas.";
       formularioMetaAuditorias.hidden = !Object.hasOwn(respuesta, "metaAuditorias");
       if (!formularioMetaAuditorias.hidden) {
         metaSemanalAuditorias = respuesta.metaAuditorias;
@@ -736,23 +793,77 @@
           pintarFechasTablero();
           actualizarSupervisoresTablero();
           filtrarTableroAuditorias();
-          fechaTablero.focus();
+          abrirFechasTablero.focus();
         });
         elemento.append(quitar);
         listaFechasTablero.append(elemento);
       }
     }
 
-    formularioFechasTablero.addEventListener("submit", event => {
-      event.preventDefault();
-      if (!fechaTablero.value || fechaTablero.disabled) return;
-      if (!coincideMesTablero(fechaTablero.value.slice(0, 7))) {
-        estadoFechasTablero.textContent = "Elegí una fecha del año y mes seleccionados, o cambiá esos filtros.";
-        return;
+    function periodoCalendario(fecha) {
+      return fecha.toISOString().slice(0, 7);
+    }
+
+    function moverMesCalendario(pasos) {
+      const incremento = mesTablero.value ? 12 : 1;
+      return new Date(Date.UTC(mesCalendario.getUTCFullYear(), mesCalendario.getUTCMonth() + pasos * incremento, 1));
+    }
+
+    function actualizarCantidadFechas() {
+      const cantidad = fechasPendientes.size;
+      cantidadFechasTablero.textContent = cantidad === 1 ? "1 fecha" : `${cantidad} fechas`;
+    }
+
+    function mostrarCalendarioTablero() {
+      const periodo = periodoCalendario(mesCalendario);
+      tituloMesCalendario.textContent = formatoMesCalendario.format(mesCalendario);
+      mesAnteriorCalendario.disabled = !coincideMesTablero(periodoCalendario(moverMesCalendario(-1)));
+      mesSiguienteCalendario.disabled = !coincideMesTablero(periodoCalendario(moverMesCalendario(1)));
+      calendarioTablero.replaceChildren();
+      for (const nombre of ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]) {
+        const etiqueta = document.createElement("span");
+        etiqueta.textContent = nombre;
+        calendarioTablero.append(etiqueta);
       }
-      estadoFechasTablero.textContent = "";
-      fechasSeleccionadas.add(fechaTablero.value);
-      fechaTablero.value = "";
+      const cantidadDias = new Date(Date.UTC(mesCalendario.getUTCFullYear(), mesCalendario.getUTCMonth() + 1, 0)).getUTCDate();
+      for (let dia = 1; dia <= cantidadDias; dia++) {
+        const fecha = `${periodo}-${String(dia).padStart(2, "0")}`;
+        const boton = document.createElement("button");
+        boton.type = "button";
+        boton.textContent = dia;
+        boton.setAttribute("aria-label", fecha.split("-").reverse().join("/"));
+        boton.setAttribute("aria-pressed", fechasPendientes.has(fecha));
+        if (dia === 1) boton.style.gridColumnStart = (mesCalendario.getUTCDay() + 6) % 7 + 1;
+        boton.addEventListener("click", () => {
+          if (fechasPendientes.has(fecha)) fechasPendientes.delete(fecha);
+          else fechasPendientes.add(fecha);
+          boton.setAttribute("aria-pressed", fechasPendientes.has(fecha));
+          actualizarCantidadFechas();
+        });
+        calendarioTablero.append(boton);
+      }
+    }
+
+    abrirFechasTablero.addEventListener("click", () => {
+      fechasPendientes = new Set(fechasSeleccionadas);
+      const [anio, mes] = ([...fechasSeleccionadas][0]?.slice(0, 7) ?? periodoActualTablero).split("-");
+      mesCalendario = new Date(`${anioTablero.value || anio}-${mesTablero.value || mes}-01T00:00:00Z`);
+      mostrarCalendarioTablero();
+      actualizarCantidadFechas();
+      dialogoFechasTablero.showModal();
+    });
+
+    for (const [boton, pasos] of [[mesAnteriorCalendario, -1], [mesSiguienteCalendario, 1]]) {
+      boton.addEventListener("click", () => {
+        mesCalendario = moverMesCalendario(pasos);
+        mostrarCalendarioTablero();
+      });
+    }
+
+    agregarFechaTablero.addEventListener("click", () => {
+      fechasSeleccionadas.clear();
+      for (const fecha of fechasPendientes) fechasSeleccionadas.add(fecha);
+      dialogoFechasTablero.close();
       pintarFechasTablero();
       actualizarSupervisoresTablero();
       filtrarTableroAuditorias();
@@ -825,7 +936,6 @@
       for (const fecha of fechasSeleccionadas) {
         if (!coincideMesTablero(fecha.slice(0, 7))) fechasSeleccionadas.delete(fecha);
       }
-      if (!fechaTablero.disabled) estadoFechasTablero.textContent = "";
       pintarFechasTablero();
       actualizarSupervisoresTablero();
     }
@@ -919,11 +1029,14 @@
       tabla.hidden = !grupos.length;
     }
 
+    const tituloPestanaInicio = document.title;
+
     function mostrarPantalla(enfocar = false) {
       const conectado = Boolean(perfil);
       const enAuditorias = conectado && location.hash === "#auditorias";
       const puedeVerSmax = ["gerencia", "backoffice"].includes(perfil?.rol);
       const enSmax = puedeVerSmax && location.hash === "#reclamos-smax";
+      document.title = enSmax ? "SMAX" : enAuditorias ? "Auditorías" : tituloPestanaInicio;
       ingreso.hidden = conectado;
       cabecera.hidden = !conectado;
       inicio.hidden = !conectado || enAuditorias || enSmax;

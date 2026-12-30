@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#000000">
   <title>Consulta de agenda</title>
   <link rel="icon" href="logo_movil.png" type="image/png">
-  <link rel="stylesheet" href="planificacion.css?v=acciones-observacion">
+  <link rel="stylesheet" href="planificacion.css?v=filtros-semana">
   <link rel="stylesheet" href="loader-auditoria.css">
-  <link rel="stylesheet" href="auditoria-responsive.css?v=guardar-cumplimiento">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=semana-agenda">
 </head>
 <body class="pagina-agenda pagina-consulta-agenda">
   <div id="loader" role="status" aria-label="Consultando agenda" hidden>
@@ -31,6 +31,17 @@
           </label>
         </div>
       </div>
+      <div class="campo">
+        <label for="semana-consulta">Semana</label>
+        <select id="semana-consulta" aria-describedby="ayuda-semana-consulta">
+          <option value="">Sin filtro semanal</option>
+          <option value="1">Semana 1 · 1 al 7</option>
+          <option value="2">Semana 2 · 8 al 14</option>
+          <option value="3">Semana 3 · 15 al 21</option>
+          <option value="4">Semana 4 · 22 al 28</option>
+          <option value="5">Semana 5 · 29 al 31</option>
+        </select>
+      </div>
       <div class="campo filtro-consulta" hidden>
         <label for="supervisor-consulta">Supervisor</label>
         <select id="supervisor-consulta" disabled><option value="">Todos</option></select>
@@ -50,6 +61,7 @@
           </button>
         </div>
       </div>
+      <p id="ayuda-semana-consulta" hidden>La semana usa el mes de la fecha elegida. Si dejás Fecha vacía, se usa el mes actual.</p>
       <p id="estado-filtros" role="status" hidden></p>
       <p id="estado-consulta" role="status"></p>
       <div id="tabla-consulta" class="tabla-consulta" role="region" aria-label="Registros de agenda" tabindex="0" hidden>
@@ -62,7 +74,7 @@
               <th scope="col">Nombre PSR</th>
               <th scope="col">Acciones</th>
               <th scope="col">Estado</th>
-              <th scope="col">Observación</th>
+              <th class="columna-observacion" scope="col">Observación</th>
             </tr>
           </thead>
           <tbody id="resultados-consulta"></tbody>
@@ -102,6 +114,8 @@
               <input id="calendario-observacion" type="date" aria-label="Elegir fecha de reagendamiento">
             </label>
           </div>
+          <label for="nota-reagendamiento">Observación (opcional)</label>
+          <textarea id="nota-reagendamiento" name="observacion" rows="3" maxlength="500"></textarea>
         </div>
       </fieldset>
       <p id="estado-cumplimiento" role="status"></p>
@@ -120,7 +134,7 @@
   </template>
   <script src="agenda-config.js"></script>
   <script src="auditoria-sesion.js?v=cabecera-escritorio"></script>
-  <script src="listado-planificacion.js?v=acciones-observacion"></script>
+  <script src="listado-planificacion.js?v=semana-agenda"></script>
   <script>
     if (!sesionAuditoria.configurada) {
       iniciarListadoPlanificacion();

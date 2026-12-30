@@ -66,7 +66,7 @@ function resumenAuditorias_(cuenta) {
   const hoja = SpreadsheetApp.openById(ID_PLANILLA_AUDITORIAS).getSheetByName("Auditorias");
   if (!hoja) throw new Error("servicio");
   const totalFilas = hoja.getLastRow();
-  if (totalFilas < 2) return { supervisores: [], desglose: [], ultimas: [] };
+  if (totalFilas < 2) return { supervisores: [], desglose: [], ultimas: [], incluyeSemanas: true };
 
   // A–D: fecha de carga, supervisor, categoría y caminante (vendedor).
   const filas = hoja.getRange(2, 1, totalFilas - 1, 4).getValues();
@@ -88,8 +88,10 @@ function resumenAuditorias_(cuenta) {
 
     const fecha = normalizarFechaConsulta_(fechaCarga);
     const mes = /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(fecha) ? fecha.slice(0, 7) : "";
-    const id = JSON.stringify([clave, claveVendedor, mes]);
-    const datos = { supervisor: nombreSupervisor, vendedor: vendedores.get(claveVendedor), mes };
+    const dia = mes ? Number(fecha.slice(8, 10)) : 0;
+    const semana = dia >= 1 && dia <= 31 ? Math.ceil(dia / 7) : null;
+    const id = JSON.stringify([clave, claveVendedor, mes, semana]);
+    const datos = { supervisor: nombreSupervisor, vendedor: vendedores.get(claveVendedor), mes, semana };
     if (["auditoria", "auditorias"].includes(normalizarNombreAuditoria_(tipo))) {
       const grupo = porSupervisor.get(clave) || { supervisor: nombreSupervisor, cantidad: 0 };
       grupo.cantidad++;
@@ -107,7 +109,8 @@ function resumenAuditorias_(cuenta) {
       if (!ultimas.has(id) || ultimas.get(id).momento <= momento) ultimas.set(id, { ...datos, fecha, momento, tipo });
     }
   }
-  return { supervisores: [...porSupervisor.values()], desglose: [...desglose.values()], ultimas: [...ultimas.values()] };
+  return { supervisores: [...porSupervisor.values()], desglose: [...desglose.values()],
+    ultimas: [...ultimas.values()], incluyeSemanas: true };
 }
 
 function ingresarAuditoria_(solicitud) {

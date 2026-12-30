@@ -275,19 +275,19 @@
   .opciones-planificacion > a { min-width: 8rem; }
 
   .pagina-agenda #consulta-agenda {
-    grid-template-columns: minmax(0, 20rem) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
   }
 
   .pagina-agenda #consulta-agenda:has(.filtro-consulta:not([hidden]) #vendedor-consulta) {
-    grid-template-columns: minmax(0, 20rem) minmax(0, 24rem) auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .pagina-agenda #consulta-agenda:has(.filtro-consulta:not([hidden]) #supervisor-consulta) {
-    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.15fr)) auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  #consulta-agenda > :is(#estado-consulta, #estado-filtros, .tabla-consulta) {
+  #consulta-agenda > :is(.acciones-consulta, #ayuda-semana-consulta, #estado-consulta, #estado-filtros, .tabla-consulta) {
     grid-column: 1 / -1;
   }
 

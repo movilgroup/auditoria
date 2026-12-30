@@ -161,7 +161,7 @@
     .tipo-auditoria[data-tipo="clausurado"] { background: #63252d; color: #ffd5dc; }
     .tipo-auditoria[data-tipo="prospecto"] { background: #563b15; color: #ffe1a3; }
     @media (min-width: 48rem) {
-      #filtros-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, .65fr)) repeat(2, minmax(0, 1.25fr)); }
+      #filtros-tablero-auditorias { grid-template-columns: repeat(3, minmax(0, .85fr)) repeat(2, minmax(0, 1.25fr)); }
       .detalle-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     #estado-tablero-auditorias:empty { display: none; }
@@ -470,6 +470,16 @@
           <div id="filtros-tablero-auditorias" aria-label="Filtros de auditorías" role="group" hidden>
             <label>Año <select id="anio-tablero-auditorias"><option value="">Todos</option></select></label>
             <label>Mes <select id="mes-tablero-auditorias"><option value="">Todos</option></select></label>
+            <label>Semana
+              <select id="semana-tablero-auditorias" disabled>
+                <option value="">Todas</option>
+                <option value="1">Semana 1 · 1 al 7</option>
+                <option value="2">Semana 2 · 8 al 14</option>
+                <option value="3">Semana 3 · 15 al 21</option>
+                <option value="4">Semana 4 · 22 al 28</option>
+                <option value="5">Semana 5 · 29 al 31</option>
+              </select>
+            </label>
             <label>Supervisor <select id="supervisor-tablero-auditorias"><option value="">Todos</option></select></label>
             <label>Vendedor <select id="vendedor-tablero-auditorias"><option value="">Todos</option></select></label>
           </div>
@@ -558,6 +568,7 @@
     const supervisorTablero = document.getElementById("supervisor-tablero-auditorias");
     const vendedorTablero = document.getElementById("vendedor-tablero-auditorias");
     const mesTablero = document.getElementById("mes-tablero-auditorias");
+    const semanaTablero = document.getElementById("semana-tablero-auditorias");
     let desgloseAuditorias = [];
     let ultimasAuditorias = null;
     let vistaTablero = 0;
@@ -622,6 +633,9 @@
       cargarOpcionesTablero(mesTablero, meses, mes => nombreMes.format(new Date(`2000-${mes}-01T00:00:00Z`)));
       anioTablero.value = anioActual;
       mesTablero.value = mesActual;
+      semanaTablero.value = "";
+      semanaTablero.disabled = respuesta.incluyeSemanas !== true;
+      semanaTablero.title = semanaTablero.disabled ? "Actualizá el Apps Script para usar el filtro Semana." : "";
       supervisorTablero.value = "";
       vendedorTablero.value = "";
       actualizarSupervisoresTablero();
@@ -637,9 +651,10 @@
       selector.disabled = !valores.length;
     }
 
-    function coincidePeriodoTablero({ mes }) {
+    function coincidePeriodoTablero({ mes, semana }) {
       return (!anioTablero.value || mes.slice(0, 4) === anioTablero.value)
-        && (!mesTablero.value || mes.slice(5, 7) === mesTablero.value);
+        && (!mesTablero.value || mes.slice(5, 7) === mesTablero.value)
+        && (!semanaTablero.value || semana === Number(semanaTablero.value));
     }
 
     function registrosDelPeriodoTablero() {
@@ -681,6 +696,7 @@
 
     anioTablero.addEventListener("change", actualizarSupervisoresTablero);
     mesTablero.addEventListener("change", actualizarSupervisoresTablero);
+    semanaTablero.addEventListener("change", actualizarSupervisoresTablero);
     supervisorTablero.addEventListener("change", actualizarVendedoresTablero);
     filtrosTablero.addEventListener("change", filtrarTableroAuditorias);
 

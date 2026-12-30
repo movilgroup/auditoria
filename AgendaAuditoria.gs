@@ -332,7 +332,8 @@ function consultarAgendaAuditoria_(cuenta, fecha, filtros = {}) {
         : String(fila[7] ?? "")),
       estado,
       fechaReagendar: estado.trim().toLowerCase() === "no" ? agenda : "",
-      observacion: String(fila[11] ?? "")
+      observacion: String(fila[11] ?? ""),
+      permiteObservacionReagenda: true
     }];
   }).sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
@@ -349,6 +350,7 @@ function actualizarCumplimientoAgenda_(cuenta, solicitud) {
   const id = campoAgenda_(solicitud.id, 120);
   const { cumplio, fechaReagendar } = solicitud;
   if (!id || !["si", "no"].includes(cumplio)) throw new Error("datos");
+  const nota = cumplio === "no" ? campoAgenda_(solicitud.observacion, 500) : "";
   if (cumplio === "no") {
     if (typeof fechaReagendar !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fechaReagendar)) throw new Error("datos");
     const dia = new Date(fechaReagendar + "T00:00:00Z");
@@ -375,12 +377,16 @@ function actualizarCumplimientoAgenda_(cuenta, solicitud) {
 
     const estado = cumplio === "si" ? "Si" : "No";
     const agenda = cumplio === "no" ? Utilities.parseDate(fechaReagendar, ZONA_AGENDA, "yyyy-MM-dd") : fila[12];
-    const observacion = hoja.getRange(numeroFila, 12).getFormula()
+    const observacionAnterior = String(fila[11] ?? "");
+    // Un reintento inmediato no debe agregar otra copia de la misma nota.
+    const anexar = nota && observacionAnterior !== nota && !observacionAnterior.endsWith("\n" + nota);
+    const observacion = anexar ? [observacionAnterior, nota].filter(Boolean).join("\n") : observacionAnterior;
+    const observacionCelda = anexar ? textoAgenda_(observacion) : hoja.getRange(numeroFila, 12).getFormula()
       || (typeof fila[11] === "string" ? textoAgenda_(fila[11]) : fila[11]);
-    hoja.getRange(numeroFila, 11, 1, 4).setValues([[estado, observacion, agenda, new Date()]]);
+    hoja.getRange(numeroFila, 11, 1, 4).setValues([[estado, observacionCelda, agenda, new Date()]]);
     SpreadsheetApp.flush();
     return {
-      ok: true, estado,
+      ok: true, estado, observacion,
       fecha: normalizarFechaConsulta_(agenda) || normalizarFechaConsulta_(fila[0]),
       fechaReagendar: cumplio === "no" ? fechaReagendar : ""
     };

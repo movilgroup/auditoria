@@ -3,6 +3,8 @@ function iniciarListadoPlanificacion(perfil) {
   const loader = document.getElementById("loader");
   const fecha = document.getElementById("fecha-consulta");
   const calendario = document.getElementById("calendario-consulta");
+  const semana = document.getElementById("semana-consulta");
+  const ayudaSemana = document.getElementById("ayuda-semana-consulta");
   const buscar = document.getElementById("buscar");
   const verTodasFechas = document.getElementById("ver-todas-fechas");
   const descargar = document.getElementById("descargar-agenda");
@@ -16,6 +18,7 @@ function iniciarListadoPlanificacion(perfil) {
   const radiosCumplimiento = cumplimientoObservacion.querySelectorAll("input[type=radio]");
   const campoReagendamiento = document.getElementById("reagendamiento-observacion");
   const nuevaFecha = document.getElementById("nueva-fecha-observacion");
+  const notaReagendamiento = document.getElementById("nota-reagendamiento");
   const calendarioObservacion = document.getElementById("calendario-observacion");
   const formularioCumplimiento = document.getElementById("formulario-cumplimiento");
   const guardarCumplimiento = document.getElementById("guardar-cumplimiento");
@@ -111,7 +114,7 @@ function iniciarListadoPlanificacion(perfil) {
 
   function actualizarReagendamiento() {
     campoReagendamiento.hidden = !cumplimientoObservacion.querySelector('[value="no"]').checked;
-    nuevaFecha.disabled = calendarioObservacion.disabled = campoReagendamiento.hidden;
+    nuevaFecha.disabled = calendarioObservacion.disabled = notaReagendamiento.disabled = campoReagendamiento.hidden;
   }
 
   cumplimientoObservacion.addEventListener("change", actualizarReagendamiento);
@@ -140,15 +143,23 @@ function iniciarListadoPlanificacion(perfil) {
     validarFecha(nuevaFecha, calendarioObservacion);
     if (!formularioCumplimiento.reportValidity()) return;
     const { registro, celdaEstado, celdaFecha } = registroAbierto;
-    const cumplio = new FormData(formularioCumplimiento).get("cumplio");
+    const datos = new FormData(formularioCumplimiento);
+    const cumplio = datos.get("cumplio");
     const fechaReagendar = cumplio === "no" ? calendarioObservacion.value : "";
+    const observacion = String(datos.get("observacion") ?? "").trim();
+    if (observacion && !registro.permiteObservacionReagenda) {
+      estadoCumplimiento.textContent = "Actualizá el Apps Script para guardar la observación de reagendamiento.";
+      return;
+    }
     guardandoCumplimiento = true;
     guardarCumplimiento.disabled = borrarCumplimiento.disabled = cerrarCumplimiento.disabled = cumplimientoObservacion.disabled = true;
     estadoCumplimiento.textContent = "";
     loaderCumplimiento.hidden = false;
     let respuesta;
     try {
-      respuesta = await sesionAuditoria.consultar("actualizarCumplimientoAgenda", { id: registro.id, cumplio, fechaReagendar });
+      respuesta = await sesionAuditoria.consultar("actualizarCumplimientoAgenda", {
+        id: registro.id, cumplio, fechaReagendar, observacion
+      });
     } catch {
       respuesta = {};
     } finally {
@@ -167,6 +178,7 @@ function iniciarListadoPlanificacion(perfil) {
       return;
     }
     Object.assign(registro, { estado: respuesta.estado, fecha: respuesta.fecha, fechaReagendar: respuesta.fechaReagendar });
+    if (typeof respuesta.observacion === "string") registro.observacion = respuesta.observacion;
     pintarEstado(celdaEstado, registro.estado);
     if (registro.fecha) celdaFecha.textContent = registro.fecha.split("-").reverse().join("/");
     dialogoObservacion.close();
@@ -178,6 +190,25 @@ function iniciarListadoPlanificacion(perfil) {
     resultados.replaceChildren();
     estado.textContent = "";
   }
+
+  function actualizarSemana() {
+    fecha.required = !semana.value;
+    ayudaSemana.hidden = !semana.value;
+  }
+
+  function mesActualAgenda() {
+    const partes = new Intl.DateTimeFormat("es-AR", {
+      year: "numeric", month: "2-digit", timeZone: "America/Argentina/Buenos_Aires"
+    }).formatToParts(new Date());
+    const { year, month } = Object.fromEntries(partes.map(({ type, value }) => [type, value]));
+    return `${year}-${month}`;
+  }
+
+  semana.addEventListener("change", () => {
+    actualizarSemana();
+    limpiarResultados();
+  });
+  actualizarSemana();
 
   fecha.addEventListener("input", () => {
     validarFecha();
@@ -198,12 +229,18 @@ function iniciarListadoPlanificacion(perfil) {
     event.preventDefault();
     if (buscar.disabled) return;
     const exportar = puedeExportar && event.submitter === descargar;
-    const verHistorial = esAdmin && (event.submitter === verTodasFechas || (exportar && !fecha.value.trim()));
-    if (verHistorial) fecha.value = "";
+    const verHistorial = esAdmin && (event.submitter === verTodasFechas || (exportar && !fecha.value.trim() && !semana.value));
+    if (verHistorial) {
+      fecha.value = "";
+      semana.value = "";
+      actualizarSemana();
+    }
     validarFecha();
-    if (!verHistorial && (!formulario.reportValidity() || !calendario.value)) return;
+    if (!verHistorial && (!formulario.reportValidity() || (!calendario.value && !semana.value))) return;
 
-    const seleccion = calendario.value;
+    const semanaElegida = Number(semana.value);
+    const seleccion = semanaElegida ? "" : calendario.value;
+    const periodoSemana = semanaElegida ? (calendario.value.slice(0, 7) || mesActualAgenda()) : "";
     const filtros = filtrosListos ? { supervisor: supervisor.value, vendedor: vendedor.value } : {};
     const filtrosRemotos = esAdmin ? filtros : {};
     limpiarResultados();
@@ -213,6 +250,7 @@ function iniciarListadoPlanificacion(perfil) {
     descargar.disabled = true;
     fecha.disabled = true;
     calendario.disabled = true;
+    semana.disabled = true;
     supervisor.disabled = vendedor.disabled = true;
     try {
       const { registros, error } = await sesionAuditoria.consultar("consultaAgenda", { fecha: seleccion, ...filtrosRemotos });
@@ -225,12 +263,17 @@ function iniciarListadoPlanificacion(perfil) {
         return;
       }
       // El servicio ya limita la consulta del supervisor a su equipo.
-      const coincidencias = esSupervisor && filtros.vendedor
+      const equipo = esSupervisor && filtros.vendedor
         ? registros.filter(registro => sesionAuditoria.normalizarNombre(registro.vendedor)
           === sesionAuditoria.normalizarNombre(filtros.vendedor))
         : registros;
+      const coincidencias = semanaElegida ? equipo.filter(registro => {
+        const [anio, mes, dia] = String(registro.fecha ?? "").split("-");
+        return `${anio}-${mes}` === periodoSemana && Math.ceil(Number(dia) / 7) === semanaElegida;
+      }) : equipo;
       if (!coincidencias.length) {
-        estado.textContent = filtros.supervisor || filtros.vendedor
+        estado.textContent = semanaElegida ? "No hay registros para la semana seleccionada."
+          : filtros.supervisor || filtros.vendedor
           ? (verHistorial ? "No hay registros con los filtros seleccionados."
             : "No hay registros para esta fecha con los filtros seleccionados.")
           : (verHistorial ? "No hay registros de planificación." : "No hay registros para esta fecha.");
@@ -255,8 +298,8 @@ function iniciarListadoPlanificacion(perfil) {
         const celdaEstado = fila.lastElementChild;
         const celdaFecha = fila.firstElementChild;
         pintarEstado(celdaEstado, registro.estado);
-        const observacion = String(registro.observacion ?? "");
         const celdaObservacion = document.createElement("td");
+        celdaObservacion.className = "columna-observacion";
         const boton = plantillaObservacion.content.firstElementChild.cloneNode(true);
         boton.addEventListener("click", () => {
           registroAbierto = { registro, celdaEstado, celdaFecha };
@@ -264,7 +307,7 @@ function iniciarListadoPlanificacion(perfil) {
           guardarCumplimiento.disabled = borrarCumplimiento.disabled = cumplimientoObservacion.disabled = !puedeGuardar || !registro.id;
           estadoCumplimiento.textContent = puedeGuardar && !registro.id
             ? "Este registro no está disponible para editar. Verificá que el Apps Script esté actualizado." : "";
-          textoObservacion.textContent = observacion.trim() ? observacion : "Sin observación.";
+          textoObservacion.textContent = String(registro.observacion ?? "").trim() || "Sin observación.";
           fechaReagendar.textContent = registro.fechaReagendar
             ? registro.fechaReagendar.split("-").reverse().join("/")
             : (registro.fechaReagendar === undefined ? "No disponible" : "Sin fecha de reprogramación");
@@ -273,6 +316,7 @@ function iniciarListadoPlanificacion(perfil) {
             radio.checked = radio.value === claveCumplimiento(registro.estado);
           }
           nuevaFecha.value = registro.fechaReagendar?.split("-").reverse().join("/") ?? "";
+          notaReagendamiento.value = "";
           validarFecha(nuevaFecha, calendarioObservacion);
           actualizarReagendamiento();
           dialogoObservacion.showModal();
@@ -281,7 +325,7 @@ function iniciarListadoPlanificacion(perfil) {
         else celdaObservacion.textContent = "—";
         fila.append(celdaObservacion);
         filasTabla.append(fila);
-        if (exportar) filasExcel.push([...valores, observacion]);
+        if (exportar) filasExcel.push([...valores, String(registro.observacion ?? "")]);
       }
       resultados.append(filasTabla);
       tabla.hidden = false;
@@ -293,7 +337,8 @@ function iniciarListadoPlanificacion(perfil) {
           const { descargarExcel } = await import("./exportar-excel.js");
           await descargarExcel({
             encabezados, filas: filasExcel, anchos: [14, 30, 15, 32, 42, 18, 48],
-            nombreHoja: "Planificación", archivo: `planificacion-${seleccion || "todas-las-fechas"}.xlsx`
+            nombreHoja: "Planificación",
+            archivo: `planificacion-${semanaElegida ? periodoSemana + "-semana-" + semanaElegida : seleccion || "todas-las-fechas"}.xlsx`
           });
         } catch {
           estado.textContent = "No se pudo descargar el Excel. Volvé a intentar.";
@@ -308,6 +353,7 @@ function iniciarListadoPlanificacion(perfil) {
       descargar.disabled = !puedeExportar;
       fecha.disabled = false;
       calendario.disabled = false;
+      semana.disabled = false;
       supervisor.disabled = !esAdmin || !filtrosListos;
       vendedor.disabled = !filtrosListos;
     }

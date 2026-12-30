@@ -102,11 +102,14 @@ h1 {
 }
 
 .formulario-agenda .selector-fecha > input:valid,
-.formulario-agenda select:enabled:required:valid {
+.formulario-agenda select:enabled:required:valid,
+#consulta-agenda :is(#semana-consulta, #vendedor-consulta):enabled:has(option:checked:not([value=""])) {
   border-color: #b82424;
   background-color: #b82424;
   color: #fff;
 }
+
+#consulta-agenda :is(#semana-consulta, #vendedor-consulta) option { background: #222; color: #fff; }
 
 .selector-fecha {
   position: relative;
@@ -336,7 +339,12 @@ h1 {
   margin-bottom: 16px;
 }
 
-.acciones-cumplimiento { display: flex; flex-wrap: wrap; gap: 8px; }
+.acciones-cumplimiento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.acciones-cumplimiento:has(> button[hidden]) { display: none; }
 #estado-cumplimiento:empty { display: none; }
 
 .insignia-cumplimiento {
@@ -381,10 +389,13 @@ h1 {
 
 .tabla-consulta th,
 .tabla-consulta td {
-  padding: 10px 12px;
+  padding: 10px 11px;
   text-align: left;
   vertical-align: top;
 }
+
+.tabla-consulta .columna-observacion { text-align: center; vertical-align: middle; }
+#ayuda-semana-consulta { margin: 0; color: #ccc; font-size: 14px; }
 
 .tabla-consulta th {
   background: #303030;

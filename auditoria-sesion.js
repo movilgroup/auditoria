@@ -2,19 +2,16 @@ const sesionAuditoria = (() => {
   const claveSesion = "auditoria.token";
   const url = window.AUDITORIA_AGENDA_URL;
   const configurada = typeof url === "string" && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url);
-  const pantallaEscritorio = window.matchMedia("(min-width: 64rem)");
   let perfilEscritorio = null;
   let moduloEscritorio;
 
   function actualizarEscritorio(perfil) {
     perfilEscritorio = perfil;
-    if (!moduloEscritorio && (!perfil || !pantallaEscritorio.matches)) return;
-    moduloEscritorio ??= import("./escritorio-auditoria.js?v=cabecera-escritorio");
+    if (document.body.classList.contains("agenda-en-modal") || (!moduloEscritorio && !perfil)) return;
+    moduloEscritorio ??= import("./escritorio-auditoria.js?v=perfil-movil");
     void moduloEscritorio.then(({ mostrarEscritorio }) => mostrarEscritorio(perfilEscritorio))
       .catch(() => { moduloEscritorio = undefined; });
   }
-
-  pantallaEscritorio.addEventListener("change", () => actualizarEscritorio(perfilEscritorio));
 
   async function solicitar(accion, datos = {}) {
     if (!configurada) return { error: "configuracion" };

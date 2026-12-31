@@ -2,9 +2,8 @@ function iniciarListadoPlanificacion(perfil) {
   const formulario = document.getElementById("consulta-agenda");
   const loader = document.getElementById("loader");
   const fecha = document.getElementById("fecha-consulta");
-  const calendario = document.getElementById("calendario-consulta");
-  const semana = document.getElementById("semana-consulta");
-  const ayudaSemana = document.getElementById("ayuda-semana-consulta");
+  const listaFechas = document.getElementById("fechas-consulta-seleccionadas");
+  const fechasSeleccionadas = new Set();
   const buscar = document.getElementById("buscar");
   const verTodasFechas = document.getElementById("ver-todas-fechas");
   const descargar = document.getElementById("descargar-agenda");
@@ -48,16 +47,76 @@ function iniciarListadoPlanificacion(perfil) {
     return valor === "sí" ? "si" : valor;
   }
 
-  function pintarEstado(celda, estadoRegistro) {
-    const clave = claveCumplimiento(estadoRegistro);
+  function pintarEstado(filaAgenda) {
+    const { registro, celdaEstado } = filaAgenda;
+    const clave = claveCumplimiento(registro.estado);
     const texto = etiquetasCumplimiento.get(clave);
-    celda.textContent = texto ?? "Sin indicar";
+    if (puedeGuardar && registro.id) {
+      const selector = document.createElement("select");
+      selector.className = "insignia-cumplimiento selector-cumplimiento";
+      selector.setAttribute("aria-label", `Estado de ${registro.nombrePsr || registro.vendedor}`);
+      const pendiente = new Option("Sin indicar", "");
+      pendiente.disabled = true;
+      selector.append(pendiente, ...[...etiquetasCumplimiento].map(([valor, etiqueta]) => new Option(etiqueta, valor)));
+      selector.value = texto ? clave : "";
+      selector.dataset.estado = selector.value;
+      selector.addEventListener("change", () => {
+        const elegido = selector.value;
+        selector.value = texto ? clave : "";
+        abrirObservacion(filaAgenda, elegido);
+      });
+      celdaEstado.replaceChildren(selector);
+      return;
+    }
+    celdaEstado.textContent = texto ?? "Sin indicar";
     if (!texto) return;
     const insignia = document.createElement("span");
     insignia.className = "insignia-cumplimiento";
     insignia.dataset.estado = clave;
     insignia.textContent = texto;
-    celda.replaceChildren(insignia);
+    celdaEstado.replaceChildren(insignia);
+  }
+
+  function fechaVisible(valor = "") {
+    return valor.split("-").reverse().join("/");
+  }
+
+  function abrirObservacion(filaAgenda, estadoElegido) {
+    registroAbierto = filaAgenda;
+    const { registro } = filaAgenda;
+    guardarCumplimiento.hidden = borrarCumplimiento.hidden = !puedeGuardar;
+    guardarCumplimiento.disabled = borrarCumplimiento.disabled = cumplimientoObservacion.disabled = !puedeGuardar || !registro.id;
+    estadoCumplimiento.textContent = puedeGuardar && !registro.id
+      ? "Este registro no está disponible para editar. Verificá que el Apps Script esté actualizado." : "";
+    textoObservacion.textContent = String(registro.observacion ?? "").trim() || "Sin observación.";
+    fechaReagendar.textContent = registro.fechaReagendar
+      ? fechaVisible(registro.fechaReagendar)
+      : (registro.fechaReagendar === undefined ? "No disponible" : "Sin fecha de reprogramación");
+    fechaReagendar.classList.toggle("con-fecha", Boolean(registro.fechaReagendar));
+    for (const radio of radiosCumplimiento) {
+      radio.checked = radio.value === (estadoElegido ?? claveCumplimiento(registro.estado));
+    }
+    nuevaFecha.value = fechaVisible(registro.fechaReagendar || "");
+    notaReagendamiento.value = "";
+    actualizarReagendamiento();
+    dialogoObservacion.showModal();
+    if (estadoElegido === "no") nuevaFecha.focus();
+    else if (estadoElegido === "si") guardarCumplimiento.focus();
+  }
+
+  function pintarItems(celda, valor) {
+    const items = valor.split(",").map(item => item.trim()).filter(Boolean);
+    if (!items.length) return;
+    const grupo = document.createElement("span");
+    grupo.className = "items-trabajo-agenda";
+    for (const item of items) {
+      const insignia = document.createElement("span");
+      insignia.className = "item-trabajo-agenda";
+      insignia.dataset.item = item.toLowerCase();
+      insignia.textContent = item;
+      grupo.append(insignia);
+    }
+    celda.replaceChildren(grupo);
   }
 
   function cargarOpciones(selector, nombres) {
@@ -105,7 +164,7 @@ function iniciarListadoPlanificacion(perfil) {
     }
   }
 
-  function validarFecha(campo = fecha, selector = calendario) {
+  function validarFecha(campo, selector) {
     const texto = campo.value.trim();
     const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto);
     selector.value = partes ? `${partes[3]}-${partes[2]}-${partes[1]}` : "";
@@ -154,7 +213,7 @@ function iniciarListadoPlanificacion(perfil) {
     if (guardandoCumplimiento || guardarCumplimiento.disabled || !puedeGuardar || !registroAbierto?.registro.id) return;
     if (!campoReagendamiento.hidden) validarFechaReagendamiento();
     if (!formularioCumplimiento.reportValidity()) return;
-    const { registro, celdaEstado, celdaFecha } = registroAbierto;
+    const { registro, celdaEstado, celdaFecha, celdaReagendamiento } = registroAbierto;
     const datos = new FormData(formularioCumplimiento);
     const cumplio = datos.get("cumplio");
     const fechaReagendar = cumplio === "no" ? calendarioObservacion.value : "";
@@ -192,9 +251,11 @@ function iniciarListadoPlanificacion(perfil) {
     }
     Object.assign(registro, { estado: respuesta.estado, fecha: respuesta.fecha, fechaReagendar: respuesta.fechaReagendar });
     if (typeof respuesta.observacion === "string") registro.observacion = respuesta.observacion;
-    pintarEstado(celdaEstado, registro.estado);
-    if (registro.fecha) celdaFecha.textContent = registro.fecha.split("-").reverse().join("/");
     dialogoObservacion.close();
+    pintarEstado(registroAbierto);
+    if (registro.fecha) celdaFecha.textContent = fechaVisible(registro.fecha);
+    celdaReagendamiento.textContent = fechaVisible(registro.fechaReagendar || "") || "—";
+    celdaEstado.querySelector("select")?.focus();
     estado.textContent = "Registro guardado.";
   });
 
@@ -202,11 +263,6 @@ function iniciarListadoPlanificacion(perfil) {
     tabla.hidden = true;
     resultados.replaceChildren();
     estado.textContent = "";
-  }
-
-  function actualizarSemana() {
-    fecha.required = !semana.value;
-    ayudaSemana.hidden = !semana.value;
   }
 
   function hoyAgenda() {
@@ -217,20 +273,34 @@ function iniciarListadoPlanificacion(perfil) {
     return `${year}-${month}-${day}`;
   }
 
-  semana.addEventListener("change", () => {
-    actualizarSemana();
-    limpiarResultados();
-  });
-  actualizarSemana();
+  function pintarFechasSeleccionadas() {
+    listaFechas.replaceChildren();
+    for (const elegida of [...fechasSeleccionadas].sort()) {
+      const quitar = document.createElement("button");
+      quitar.type = "button";
+      quitar.className = "btn btn-menu";
+      quitar.textContent = `${fechaVisible(elegida)} ×`;
+      quitar.setAttribute("aria-label", `Quitar fecha ${fechaVisible(elegida)}`);
+      quitar.addEventListener("click", () => {
+        fechasSeleccionadas.delete(elegida);
+        pintarFechasSeleccionadas();
+        limpiarResultados();
+        fecha.focus();
+      });
+      listaFechas.append(quitar);
+    }
+    listaFechas.hidden = !fechasSeleccionadas.size;
+  }
 
-  fecha.addEventListener("input", () => {
-    validarFecha();
-    limpiarResultados();
-  });
-  calendario.addEventListener("change", () => {
-    fecha.value = calendario.value.split("-").reverse().join("/");
-    validarFecha();
-    limpiarResultados();
+  iniciarCalendarioFechas({
+    abrir: fecha,
+    dialogo: document.getElementById("dialogo-fechas-consulta"),
+    fechas: fechasSeleccionadas,
+    periodoInicial: () => ([...fechasSeleccionadas][0] || hoyAgenda()).slice(0, 7),
+    alConfirmar() {
+      pintarFechasSeleccionadas();
+      limpiarResultados();
+    }
   });
   supervisor.addEventListener("change", () => {
     actualizarVendedores();
@@ -244,21 +314,41 @@ function iniciarListadoPlanificacion(perfil) {
   });
   verTodasFechas.addEventListener("click", () => void consultarAgenda(verTodasFechas));
 
+  async function consultarFechasAgenda(fechas, filtros) {
+    const inicial = await sesionAuditoria.consultar("consultaAgenda", {
+      fecha: fechas[0] ?? "", ...filtros, ...(fechas.length > 1 ? { fechas } : {})
+    });
+    if (inicial.error || inicial.incluyeConsultaMultiple || fechas.length < 2 || !Array.isArray(inicial.registros)) return inicial;
+
+    // Las implementaciones anteriores reciben una fecha por solicitud.
+    const registros = [...inicial.registros];
+    for (let i = 1; i < fechas.length; i += 5) {
+      const respuestas = await Promise.all(fechas.slice(i, i + 5).map(fecha =>
+        sesionAuditoria.consultar("consultaAgenda", { fecha, ...filtros })));
+      for (const respuesta of respuestas) {
+        if (respuesta.error || !Array.isArray(respuesta.registros)) return respuesta;
+        registros.push(...respuesta.registros);
+      }
+    }
+    return { registros };
+  }
+
   async function consultarAgenda(accion) {
     if (buscar.disabled) return;
     const exportar = puedeExportar && accion === descargar;
-    const verHistorial = esAdmin && (accion === verTodasFechas || (exportar && !fecha.value.trim() && !semana.value));
+    const verHistorial = esAdmin && (accion === verTodasFechas
+      || (exportar && !fechasSeleccionadas.size));
     if (verHistorial) {
-      fecha.value = "";
-      semana.value = "";
-      actualizarSemana();
+      fechasSeleccionadas.clear();
+      pintarFechasSeleccionadas();
     }
-    validarFecha();
-    if (!verHistorial && (!formulario.reportValidity() || (!calendario.value && !semana.value))) return;
+    if (!verHistorial && !fechasSeleccionadas.size) {
+      estado.textContent = "Seleccioná al menos una fecha.";
+      fecha.focus();
+      return;
+    }
 
-    const semanaElegida = Number(semana.value);
-    const seleccion = semanaElegida ? "" : calendario.value;
-    const periodoSemana = semanaElegida ? (calendario.value || hoyAgenda()).slice(0, 7) : "";
+    const elegidas = [...fechasSeleccionadas].sort();
     const filtros = filtrosListos ? { supervisor: supervisor.value, vendedor: vendedor.value } : {};
     const filtrosRemotos = esAdmin ? filtros : {};
     limpiarResultados();
@@ -267,11 +357,10 @@ function iniciarListadoPlanificacion(perfil) {
     verTodasFechas.disabled = true;
     descargar.disabled = true;
     fecha.disabled = true;
-    calendario.disabled = true;
-    semana.disabled = true;
+    for (const quitar of listaFechas.querySelectorAll("button")) quitar.disabled = true;
     supervisor.disabled = vendedor.disabled = true;
     try {
-      const { registros, error } = await sesionAuditoria.consultar("consultaAgenda", { fecha: seleccion, ...filtrosRemotos });
+      const { registros, error } = await consultarFechasAgenda(elegidas, filtrosRemotos);
       if (["sesion", "permisos"].includes(error)) {
         window.location.replace("index.html");
         return;
@@ -285,16 +374,10 @@ function iniciarListadoPlanificacion(perfil) {
         ? registros.filter(registro => sesionAuditoria.normalizarNombre(registro.vendedor)
           === sesionAuditoria.normalizarNombre(filtros.vendedor))
         : registros;
-      const coincidencias = semanaElegida ? equipo.filter(registro => {
-        const [anio, mes, dia] = String(registro.fecha ?? "").split("-");
-        return `${anio}-${mes}` === periodoSemana && Math.ceil(Number(dia) / 7) === semanaElegida;
-      }) : equipo;
+      const coincidencias = equipo.sort((a, b) => String(b.fecha ?? "").localeCompare(String(a.fecha ?? "")));
       if (!coincidencias.length) {
-        estado.textContent = semanaElegida ? "No hay registros para la semana seleccionada."
-          : filtros.supervisor || filtros.vendedor
-          ? (verHistorial ? "No hay registros con los filtros seleccionados."
-            : "No hay registros para esta fecha con los filtros seleccionados.")
-          : (verHistorial ? "No hay registros de planificación." : "No hay registros para esta fecha.");
+        estado.textContent = verHistorial ? "No hay registros con los filtros seleccionados."
+          : "No hay registros para las fechas seleccionadas.";
         if (esAdmin && !verHistorial) estado.textContent += " Podés consultar todas las fechas.";
         return;
       }
@@ -303,62 +386,49 @@ function iniciarListadoPlanificacion(perfil) {
       const filasTabla = document.createDocumentFragment();
       for (const registro of coincidencias) {
         const fila = document.createElement("tr");
-        const fechaVisible = (registro.fecha || seleccion).split("-").reverse().join("/");
+        const diaVisible = fechaVisible(registro.fecha || elegidas[0] || "");
         const cumplimiento = claveCumplimiento(registro.estado);
         const estadoVisible = etiquetasCumplimiento.get(cumplimiento) ?? "Sin indicar";
         const prefijoDetalle = registro.nombrePsr + " — ";
         const itemAnterior = registro.tipo !== "prospecto" && registro.nombrePsr && registro.detalle?.startsWith(prefijoDetalle)
           ? registro.detalle.slice(prefijoDetalle.length) : "";
-        const valores = [fechaVisible, registro.vendedor, registro.codigoPsr, registro.nombrePsr,
-          registro.item ?? itemAnterior, registro.acciones ?? registro.detalle, estadoVisible].map(valor => String(valor ?? ""));
+        const valores = [diaVisible, registro.vendedor, registro.codigoPsr, registro.nombrePsr,
+          registro.item ?? itemAnterior, registro.acciones ?? registro.detalle, estadoVisible,
+          fechaVisible(registro.fechaReagendar || "")].map(valor => String(valor ?? ""));
         for (const valor of valores) {
           const celda = document.createElement("td");
           celda.textContent = valor || "—";
           fila.append(celda);
         }
-        const celdaEstado = fila.lastElementChild;
-        const celdaFecha = fila.firstElementChild;
-        pintarEstado(celdaEstado, registro.estado);
+        const [celdaFecha, , , , celdaItem, , celdaEstado, celdaReagendamiento] = fila.cells;
+        const filaAgenda = { registro, celdaEstado, celdaFecha, celdaReagendamiento };
+        pintarItems(celdaItem, valores[4]);
+        pintarEstado(filaAgenda);
         const celdaObservacion = document.createElement("td");
         celdaObservacion.className = "columna-observacion";
         const boton = plantillaObservacion.content.firstElementChild.cloneNode(true);
-        boton.addEventListener("click", () => {
-          registroAbierto = { registro, celdaEstado, celdaFecha };
-          guardarCumplimiento.hidden = borrarCumplimiento.hidden = !puedeGuardar;
-          guardarCumplimiento.disabled = borrarCumplimiento.disabled = cumplimientoObservacion.disabled = !puedeGuardar || !registro.id;
-          estadoCumplimiento.textContent = puedeGuardar && !registro.id
-            ? "Este registro no está disponible para editar. Verificá que el Apps Script esté actualizado." : "";
-          textoObservacion.textContent = String(registro.observacion ?? "").trim() || "Sin observación.";
-          fechaReagendar.textContent = registro.fechaReagendar
-            ? registro.fechaReagendar.split("-").reverse().join("/")
-            : (registro.fechaReagendar === undefined ? "No disponible" : "Sin fecha de reprogramación");
-          fechaReagendar.classList.toggle("con-fecha", Boolean(registro.fechaReagendar));
-          for (const radio of radiosCumplimiento) {
-            radio.checked = radio.value === claveCumplimiento(registro.estado);
-          }
-          nuevaFecha.value = registro.fechaReagendar?.split("-").reverse().join("/") ?? "";
-          notaReagendamiento.value = "";
-          actualizarReagendamiento();
-          dialogoObservacion.showModal();
-        });
+        boton.addEventListener("click", () => abrirObservacion(filaAgenda));
         if (datosCompletos) celdaObservacion.append(boton);
         else celdaObservacion.textContent = "—";
         fila.append(celdaObservacion);
         filasTabla.append(fila);
-        if (exportar) filasExcel.push([...valores, String(registro.observacion ?? "")]);
+        if (exportar) filasExcel.push([...valores, String(registro.devolucion ?? registro.observacion ?? "")]);
       }
       resultados.append(filasTabla);
       tabla.hidden = false;
       if (!datosCompletos) {
         estado.textContent = "Actualizá el Apps Script para ver los datos completos y exportar a Excel.";
       } else if (exportar) {
-        const encabezados = [...tabla.querySelectorAll("th")].map(columna => columna.textContent);
+        const encabezados = [...tabla.querySelectorAll("thead th:not(.columna-observacion)")]
+          .map(columna => columna.textContent);
+        encabezados.push("Devolución");
+        const periodoExportado = elegidas.length > 1 ? "fechas-seleccionadas" : elegidas[0] || "todas-las-fechas";
         try {
           const { descargarExcel } = await import("./exportar-excel.js");
           await descargarExcel({
-            encabezados, filas: filasExcel, anchos: [14, 30, 15, 32, 24, 42, 18, 48],
+            encabezados, filas: filasExcel, anchos: [14, 30, 15, 32, 24, 42, 18, 24, 48],
             nombreHoja: "Planificación",
-            archivo: `planificacion-${semanaElegida ? periodoSemana + "-semana-" + semanaElegida : seleccion || "todas-las-fechas"}.xlsx`
+            archivo: `planificacion-${periodoExportado}.xlsx`
           });
         } catch {
           estado.textContent = "No se pudo descargar el Excel. Volvé a intentar.";
@@ -372,14 +442,14 @@ function iniciarListadoPlanificacion(perfil) {
       verTodasFechas.disabled = !esAdmin;
       descargar.disabled = !puedeExportar;
       fecha.disabled = false;
-      calendario.disabled = false;
-      semana.disabled = false;
+      for (const quitar of listaFechas.querySelectorAll("button")) quitar.disabled = false;
       supervisor.disabled = !esAdmin || !filtrosListos;
       vendedor.disabled = !filtrosListos;
     }
   }
 
   buscar.disabled = !sesionAuditoria.configurada;
+  fecha.disabled = buscar.disabled;
   verTodasFechas.hidden = !esAdmin;
   verTodasFechas.disabled = !esAdmin || buscar.disabled;
   descargar.hidden = !puedeExportar;

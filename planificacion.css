@@ -103,13 +103,13 @@ h1 {
 
 .formulario-agenda .selector-fecha > input:valid,
 .formulario-agenda select:enabled:required:valid,
-#consulta-agenda :is(#semana-consulta, #vendedor-consulta):enabled:has(option:checked:not([value=""])) {
+#consulta-agenda #vendedor-consulta:enabled:has(option:checked:not([value=""])) {
   border-color: #b82424;
   background-color: #b82424;
   color: #fff;
 }
 
-#consulta-agenda :is(#semana-consulta, #vendedor-consulta) option { background: #222; color: #fff; }
+#consulta-agenda #vendedor-consulta option { background: #222; color: #fff; }
 
 .selector-fecha {
   position: relative;
@@ -266,17 +266,22 @@ h1 {
   gap: 8px;
 }
 
-.fecha-y-todas-consulta .selector-fecha {
-  flex: 1;
-  min-width: 0;
+#fechas-consulta-seleccionadas:not([hidden]), .items-trabajo-agenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
+
+#fechas-consulta-seleccionadas button { padding: 6px 8px; }
 
 #ver-todas-fechas {
   flex: 0 1 auto;
-  max-width: 48%;
+  max-width: 6.5rem;
   min-height: 44px;
   padding: 6px 8px;
 }
+
+.fecha-y-todas-consulta #fecha-consulta { min-height: 44px; padding: 6px 12px; }
 
 .acciones-consulta #buscar {
   min-width: 8rem;
@@ -391,6 +396,22 @@ h1 {
 
 .insignia-cumplimiento[data-estado="si"] { background: #166534; }
 .insignia-cumplimiento[data-estado="no"] { background: #b82424; }
+.selector-cumplimiento { border: 1px solid #777; background: #333; font: inherit; }
+.selector-cumplimiento option { background: #222; color: #fff; }
+.item-trabajo-agenda {
+  display: inline-block;
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: #444;
+  color: #fff;
+  white-space: nowrap;
+}
+.item-trabajo-agenda[data-item="icb"] { background: #3f377d; }
+.item-trabajo-agenda[data-item="vcf"] { background: #125478; }
+.item-trabajo-agenda[data-item="compra"] { background: #7d430e; }
+.item-trabajo-agenda[data-item="claro pay"] { background: #14634f; }
+.item-trabajo-agenda[data-item="referidos"] { background: #6b315b; }
+.item-trabajo-agenda[data-item="inactivo"] { background: #b82424; }
 
 #reagendamiento-observacion {
   margin-top: 12px;
@@ -429,7 +450,6 @@ h1 {
 }
 
 .tabla-consulta .columna-observacion { text-align: center; vertical-align: middle; }
-#ayuda-semana-consulta { margin: 0; color: #ccc; font-size: 14px; }
 
 .tabla-consulta th {
   background: #303030;

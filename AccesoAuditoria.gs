@@ -47,6 +47,7 @@ function responderAcceso_(accion, solicitud) {
       }
       if (accion === "consultaAgenda") {
         respuesta.registros = consultarAgendaAuditoria_(cuenta, solicitud.fecha, solicitud);
+        respuesta.incluyeConsultaMultiple = true;
       }
     } else if (accion === "salir") {
       if (tokenValido_(solicitud.token)) {

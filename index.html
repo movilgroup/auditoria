@@ -11,6 +11,7 @@
 
   <meta name="theme-color" content="#000000">
   <link rel="stylesheet" href="loader-auditoria.css?v=smax-historial">
+  <link rel="stylesheet" href="calendario-fechas.css">
 
   <style>
     body {
@@ -78,19 +79,6 @@
 
     #estado-ingreso:empty { display: none; }
 
-    #cabecera-menu {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    #nombre-supervisor {
-      color: #ddd;
-      text-align: left;
-    }
-
     .btn-menu,
     .btn-claro {
       border: 0;
@@ -108,8 +96,6 @@
     .btn-menu { background: #333; }
     .btn-menu:hover { background: #444; }
 
-    #cerrar-sesion { flex-shrink: 0; }
-
     #tablero-auditorias {
       margin: 0 0 20px;
       padding: 16px;
@@ -120,9 +106,6 @@
 
     .cabecera-tablero-auditorias { display: grid; gap: 12px; }
     .metricas-tablero-auditorias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .metricas-tablero-auditorias:has(#formulario-meta-auditorias:not([hidden])) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
     .metrica-auditorias {
       display: grid;
       align-content: space-between;
@@ -135,7 +118,8 @@
     .metrica-auditorias h2 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
     .metrica-auditorias output { display: block; font-size: 26px; font-weight: bold; }
     #filtros-tablero-auditorias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    #filtros-tablero-auditorias label { display: grid; gap: 6px; min-width: 0; }
+    #filtros-tablero-auditorias :is(label, .filtro-fechas-auditorias) { display: grid; gap: 6px; min-width: 0; }
+    .filtro-fechas-auditorias { align-content: start; }
     #filtros-tablero-auditorias select { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px; font-size: 14px; }
     #abrir-fechas-auditorias {
       align-self: end;
@@ -145,43 +129,24 @@
       padding: 6px 10px;
       font-size: 13px;
     }
-    #formulario-meta-auditorias label { display: grid; gap: 6px; font-size: 14px; font-weight: bold; }
-    #formulario-meta-auditorias :is(input, button) { padding: 6px 8px; font-size: 13px; }
-    #dialogo-fechas-auditorias {
+    #formulario-meta-auditorias { min-width: 0; }
+    .controles-meta-auditorias { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+    .loader-auditorias-pequeno {
+      display: inline-block;
+      flex: none;
+      width: 14px;
+      height: 14px;
       box-sizing: border-box;
-      width: min(25rem, calc(100% - 24px));
-      padding: 16px;
-      border: 1px solid #555;
-      border-radius: 12px;
-      background: #222;
-      color: #fff;
+      border: 2px solid #888;
+      border-top-color: #fff;
+      border-radius: 50%;
+      vertical-align: middle;
     }
-    #dialogo-fechas-auditorias::backdrop { background: rgba(0, 0, 0, .75); }
-    #titulo-fechas-auditorias { margin: 0 0 12px; font-size: 18px; }
-    .navegacion-calendario-auditorias, .acciones-calendario-auditorias {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    @media (prefers-reduced-motion: no-preference) {
+      .loader-auditorias-pequeno { animation: girar-loader-auditorias .7s linear infinite; }
     }
-    .acciones-calendario-auditorias { justify-content: flex-end; }
-    .navegacion-calendario-auditorias button { min-width: 36px; }
-    #dias-calendario-auditorias {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 4px;
-      margin: 12px 0;
-      text-align: center;
-    }
-    #dias-calendario-auditorias button {
-      min-height: 36px;
-      border: 1px solid #666;
-      border-radius: 6px;
-      background: #303030;
-      color: #fff;
-      cursor: pointer;
-    }
-    #dias-calendario-auditorias button[aria-pressed="true"] { background: #b71c1c; }
+    @keyframes girar-loader-auditorias { to { transform: rotate(360deg); } }
+    #formulario-meta-auditorias :is(input, button) { padding: 6px 8px; font-size: 13px; }
     #formulario-meta-auditorias input { width: 100%; min-width: 0; box-sizing: border-box; }
     #estado-meta-auditorias:empty, #estado-fechas-auditorias:empty { display: none; }
     #estado-meta-auditorias, #estado-fechas-auditorias { margin: 0; font-size: 14px; }
@@ -214,6 +179,10 @@
     .tabla-auditorias thead th { background: #154d8d; color: #fff; }
     .tabla-auditorias tbody th { font-weight: normal; overflow-wrap: anywhere; }
     .tabla-conteos-auditorias :is(th, td):last-child { text-align: right; }
+    .logro-auditorias { font-weight: bold; }
+    .logro-auditorias[data-nivel="bajo"] { color: #ff7676; }
+    .logro-auditorias[data-nivel="cerca"] { color: #ffdf66; }
+    .logro-auditorias[data-nivel="alcanzado"] { color: #86efac; }
     .detalle-tablero-auditorias { display: grid; gap: 12px; align-items: start; }
     .detalle-tablero-auditorias .tabla-auditorias { font-size: 14px; background: #1e1e1e; }
     #tabla-conteos-vendedor { width: auto; max-width: 100%; }
@@ -223,9 +192,6 @@
     .tipo-auditoria[data-tipo="clausurado"] { background: #63252d; color: #ffd5dc; }
     .tipo-auditoria[data-tipo="prospecto"] { background: #563b15; color: #ffe1a3; }
     @media (min-width: 48rem) {
-      .metricas-tablero-auditorias:has(#formulario-meta-auditorias:not([hidden])) {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
       .container-box:has(#auditorias:not([hidden])) {
         width: 100%;
         min-height: calc(100dvh - var(--alto-perfil-auditoria, 0px));
@@ -235,7 +201,10 @@
         border: 0;
         border-radius: 0;
       }
-      #filtros-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, .7fr)) minmax(0, 1.5fr) repeat(2, minmax(0, 1.15fr)); }
+      #filtros-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, .8fr)) auto minmax(0, 1.1fr) repeat(2, minmax(0, 1.25fr)); }
+      #filtros-tablero-auditorias:has(#formulario-meta-auditorias[hidden]) {
+        grid-template-columns: repeat(2, minmax(0, .8fr)) auto repeat(2, minmax(0, 1.25fr));
+      }
       .detalle-tablero-auditorias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     #estado-tablero-auditorias:empty { display: none; }
@@ -357,7 +326,7 @@
     [hidden] { display: none !important; }
 
   </style>
-  <link rel="stylesheet" href="auditoria-responsive.css?v=cabecera-escritorio">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=perfil-movil">
 </head>
 
 <body>
@@ -371,11 +340,6 @@
   </div>
 
   <main class="container-box">
-    <header id="cabecera-menu" hidden>
-      <span id="nombre-supervisor"></span>
-      <button id="cerrar-sesion" class="btn-menu" type="button">Cerrar sesión</button>
-    </header>
-
     <img src="logo%20claro.png" class="logo" alt="Claro">
 
     <section id="ingreso" aria-labelledby="titulo-ingreso">
@@ -540,37 +504,29 @@
               <h2 id="titulo-vendedores-auditados">Vendedores auditados</h2>
               <output id="total-vendedores-auditados" aria-labelledby="titulo-vendedores-auditados">—</output>
             </div>
-            <form id="formulario-meta-auditorias" class="metrica-auditorias" hidden>
-              <label for="meta-tablero-auditorias">Meta semanal de auditorías
-                <input id="meta-tablero-auditorias" type="number" min="0" max="9007199254740991" step="1" required>
-              </label>
-              <button id="guardar-meta-auditorias" class="btn-menu" type="submit">Guardar meta semanal</button>
-              <p id="estado-meta-auditorias" role="status"></p>
-            </form>
           </div>
           <div id="filtros-tablero-auditorias" aria-label="Filtros de auditorías" role="group" hidden>
             <label>Año <select id="anio-tablero-auditorias"><option value="">Todos</option></select></label>
             <label>Mes <select id="mes-tablero-auditorias"><option value="">Todos</option></select></label>
-            <button id="abrir-fechas-auditorias" class="btn-menu" type="button" aria-haspopup="dialog" aria-describedby="estado-fechas-auditorias" disabled>Seleccionar fechas</button>
+            <div class="filtro-fechas-auditorias">
+              <span>Fecha</span>
+              <button id="abrir-fechas-auditorias" class="btn-menu" type="button" aria-label="Seleccionar fechas" aria-haspopup="dialog" aria-describedby="estado-fechas-auditorias" disabled>Seleccionar</button>
+            </div>
+            <form id="formulario-meta-auditorias" hidden>
+              <label for="meta-tablero-auditorias">Meta semanal</label>
+              <div class="controles-meta-auditorias">
+                <input id="meta-tablero-auditorias" type="number" min="0" max="9007199254740991" step="1" required>
+                <button id="guardar-meta-auditorias" class="btn-menu" type="submit" aria-label="Guardar meta semanal">Guardar</button>
+              </div>
+              <span id="loader-meta-auditorias" class="loader-auditorias-pequeno" role="status" aria-label="Guardando meta semanal" hidden></span>
+              <p id="estado-meta-auditorias" role="status"></p>
+            </form>
             <label>Supervisor <select id="supervisor-tablero-auditorias"><option value="">Todos</option></select></label>
             <label>Vendedor <select id="vendedor-tablero-auditorias"><option value="">Todos</option></select></label>
             <ul id="fechas-tablero-auditorias" aria-label="Fechas seleccionadas"></ul>
           </div>
           <p id="estado-fechas-auditorias" role="status"></p>
-          <dialog id="dialogo-fechas-auditorias" aria-labelledby="titulo-fechas-auditorias">
-            <h3 id="titulo-fechas-auditorias">Seleccionar fechas</h3>
-            <div class="navegacion-calendario-auditorias">
-              <button id="mes-anterior-auditorias" type="button" aria-label="Período anterior">‹</button>
-              <strong id="mes-calendario-auditorias" aria-live="polite"></strong>
-              <button id="mes-siguiente-auditorias" type="button" aria-label="Período siguiente">›</button>
-            </div>
-            <div id="dias-calendario-auditorias" role="group" aria-label="Días del calendario"></div>
-            <div class="acciones-calendario-auditorias">
-              <output id="cantidad-fechas-auditorias"></output>
-              <form method="dialog"><button class="btn-menu" type="submit">Cancelar</button></form>
-              <button id="agregar-fecha-auditorias" class="btn-menu" type="button">Agregar fechas</button>
-            </div>
-          </dialog>
+          <dialog id="dialogo-fechas-auditorias"></dialog>
         </div>
         <p id="estado-tablero-auditorias" role="status"></p>
         <section id="panel-conteos-supervisor" class="panel-tabla-auditorias" aria-labelledby="titulo-conteos-supervisor" hidden>
@@ -621,8 +577,9 @@
   </main>
 
   <script src="agenda-config.js"></script>
-  <script src="auditoria-sesion.js?v=cabecera-escritorio"></script>
+  <script src="auditoria-sesion.js?v=perfil-movil"></script>
   <script src="smax.js?v=smax-filtros"></script>
+  <script src="calendario-fechas.js"></script>
   <script>
     const ingreso = document.getElementById("ingreso");
     const inicio = document.getElementById("inicio");
@@ -635,8 +592,6 @@
     const clave = document.getElementById("clave");
     const entrar = document.getElementById("entrar");
     const estadoIngreso = document.getElementById("estado-ingreso");
-    const nombreSupervisor = document.getElementById("nombre-supervisor");
-    const cabecera = document.getElementById("cabecera-menu");
     const selectorSupervisor = document.getElementById("supervisor-auditoria");
     const estadoCategorias = document.getElementById("estado-categorias");
     const tableroAuditorias = document.getElementById("tablero-auditorias");
@@ -661,25 +616,15 @@
     const mesTablero = document.getElementById("mes-tablero-auditorias");
     const abrirFechasTablero = document.getElementById("abrir-fechas-auditorias");
     const dialogoFechasTablero = document.getElementById("dialogo-fechas-auditorias");
-    const calendarioTablero = document.getElementById("dias-calendario-auditorias");
-    const tituloMesCalendario = document.getElementById("mes-calendario-auditorias");
-    const mesAnteriorCalendario = document.getElementById("mes-anterior-auditorias");
-    const mesSiguienteCalendario = document.getElementById("mes-siguiente-auditorias");
-    const cantidadFechasTablero = document.getElementById("cantidad-fechas-auditorias");
-    const agregarFechaTablero = document.getElementById("agregar-fecha-auditorias");
     const listaFechasTablero = document.getElementById("fechas-tablero-auditorias");
     const estadoFechasTablero = document.getElementById("estado-fechas-auditorias");
     const formularioMetaAuditorias = document.getElementById("formulario-meta-auditorias");
     const metaTablero = document.getElementById("meta-tablero-auditorias");
     const guardarMetaTablero = document.getElementById("guardar-meta-auditorias");
+    const loaderMetaTablero = document.getElementById("loader-meta-auditorias");
     const estadoMetaTablero = document.getElementById("estado-meta-auditorias");
     const fechasSeleccionadas = new Set();
-    let fechasPendientes = new Set();
-    let mesCalendario;
     let periodoActualTablero;
-    const formatoMesCalendario = new Intl.DateTimeFormat("es-AR", {
-      year: "numeric", month: "long", timeZone: "UTC"
-    });
     let desgloseAuditorias = [];
     let ultimasAuditorias = null;
     let metaSemanalAuditorias = null;
@@ -807,73 +752,21 @@
       }
     }
 
-    function periodoCalendario(fecha) {
-      return fecha.toISOString().slice(0, 7);
-    }
-
-    function moverMesCalendario(pasos) {
-      const incremento = mesTablero.value ? 12 : 1;
-      return new Date(Date.UTC(mesCalendario.getUTCFullYear(), mesCalendario.getUTCMonth() + pasos * incremento, 1));
-    }
-
-    function actualizarCantidadFechas() {
-      const cantidad = fechasPendientes.size;
-      cantidadFechasTablero.textContent = cantidad === 1 ? "1 fecha" : `${cantidad} fechas`;
-    }
-
-    function mostrarCalendarioTablero() {
-      const periodo = periodoCalendario(mesCalendario);
-      tituloMesCalendario.textContent = formatoMesCalendario.format(mesCalendario);
-      mesAnteriorCalendario.disabled = !coincideMesTablero(periodoCalendario(moverMesCalendario(-1)));
-      mesSiguienteCalendario.disabled = !coincideMesTablero(periodoCalendario(moverMesCalendario(1)));
-      calendarioTablero.replaceChildren();
-      for (const nombre of ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]) {
-        const etiqueta = document.createElement("span");
-        etiqueta.textContent = nombre;
-        calendarioTablero.append(etiqueta);
+    iniciarCalendarioFechas({
+      abrir: abrirFechasTablero,
+      dialogo: dialogoFechasTablero,
+      fechas: fechasSeleccionadas,
+      periodoInicial() {
+        const [anio, mes] = ([...fechasSeleccionadas][0]?.slice(0, 7) ?? periodoActualTablero).split("-");
+        return `${anioTablero.value || anio}-${mesTablero.value || mes}`;
+      },
+      admitePeriodo: coincideMesTablero,
+      paso: () => mesTablero.value ? 12 : 1,
+      alConfirmar() {
+        pintarFechasTablero();
+        actualizarSupervisoresTablero();
+        filtrarTableroAuditorias();
       }
-      const cantidadDias = new Date(Date.UTC(mesCalendario.getUTCFullYear(), mesCalendario.getUTCMonth() + 1, 0)).getUTCDate();
-      for (let dia = 1; dia <= cantidadDias; dia++) {
-        const fecha = `${periodo}-${String(dia).padStart(2, "0")}`;
-        const boton = document.createElement("button");
-        boton.type = "button";
-        boton.textContent = dia;
-        boton.setAttribute("aria-label", fecha.split("-").reverse().join("/"));
-        boton.setAttribute("aria-pressed", fechasPendientes.has(fecha));
-        if (dia === 1) boton.style.gridColumnStart = (mesCalendario.getUTCDay() + 6) % 7 + 1;
-        boton.addEventListener("click", () => {
-          if (fechasPendientes.has(fecha)) fechasPendientes.delete(fecha);
-          else fechasPendientes.add(fecha);
-          boton.setAttribute("aria-pressed", fechasPendientes.has(fecha));
-          actualizarCantidadFechas();
-        });
-        calendarioTablero.append(boton);
-      }
-    }
-
-    abrirFechasTablero.addEventListener("click", () => {
-      fechasPendientes = new Set(fechasSeleccionadas);
-      const [anio, mes] = ([...fechasSeleccionadas][0]?.slice(0, 7) ?? periodoActualTablero).split("-");
-      mesCalendario = new Date(`${anioTablero.value || anio}-${mesTablero.value || mes}-01T00:00:00Z`);
-      mostrarCalendarioTablero();
-      actualizarCantidadFechas();
-      dialogoFechasTablero.showModal();
-    });
-
-    for (const [boton, pasos] of [[mesAnteriorCalendario, -1], [mesSiguienteCalendario, 1]]) {
-      boton.addEventListener("click", () => {
-        mesCalendario = moverMesCalendario(pasos);
-        mostrarCalendarioTablero();
-      });
-    }
-
-    agregarFechaTablero.addEventListener("click", () => {
-      fechasSeleccionadas.clear();
-      for (const fecha of fechasPendientes) fechasSeleccionadas.add(fecha);
-      dialogoFechasTablero.close();
-      pintarFechasTablero();
-      actualizarSupervisoresTablero();
-      filtrarTableroAuditorias();
     });
 
     formularioMetaAuditorias.addEventListener("submit", async event => {
@@ -881,7 +774,8 @@
       if (guardarMetaTablero.disabled || formularioMetaAuditorias.hidden || !formularioMetaAuditorias.reportValidity()) return;
       const vista = vistaTablero;
       guardarMetaTablero.disabled = metaTablero.disabled = true;
-      estadoMetaTablero.textContent = "Guardando meta…";
+      loaderMetaTablero.hidden = false;
+      estadoMetaTablero.textContent = "";
       let respuesta;
       try {
         respuesta = await sesionAuditoria.consultar("guardarMetaAuditorias", { cantidad: metaTablero.valueAsNumber });
@@ -889,14 +783,16 @@
         respuesta = {};
       } finally {
         guardarMetaTablero.disabled = metaTablero.disabled = false;
+        loaderMetaTablero.hidden = true;
       }
       if (vista !== vistaTablero) return;
       if (respuesta?.ok) {
         metaSemanalAuditorias = respuesta.metaAuditorias;
         metaTablero.value = metaSemanalAuditorias;
         filtrarTableroAuditorias();
+      } else {
+        estadoMetaTablero.textContent = "No se pudo guardar la meta semanal. Volvé a intentar.";
       }
-      estadoMetaTablero.textContent = respuesta?.ok ? "Meta semanal guardada." : "No se pudo guardar la meta semanal. Volvé a intentar.";
     });
 
     function registrosDelPeriodoTablero() {
@@ -950,7 +846,9 @@
     anioTablero.addEventListener("change", actualizarPeriodoTablero);
     mesTablero.addEventListener("change", actualizarPeriodoTablero);
     supervisorTablero.addEventListener("change", actualizarVendedoresTablero);
-    filtrosTablero.addEventListener("change", filtrarTableroAuditorias);
+    filtrosTablero.addEventListener("change", event => {
+      if (event.target.matches("select")) filtrarTableroAuditorias();
+    });
 
     function mostrarUltimasAuditorias(registros) {
       const porVendedor = new Map();
@@ -998,7 +896,7 @@
       }
       const filas = grupos.map(({ supervisor, cantidad, porFecha }) =>
         [supervisor, cantidad, ...fechas.map(fecha => porFecha?.get(fecha) ?? 0)]);
-      mostrarTablaConteos(tablaTablero, filas, formatoLogroAuditorias);
+      mostrarTablaConteos(tablaTablero, filas, pintarLogroAuditorias);
       tablaTablero.hidden = !grupos.length && !fechas.length;
       const pie = tablaTablero.tFoot;
       pie.replaceChildren();
@@ -1011,14 +909,22 @@
         filaTotal.insertCell().textContent = numeros.format(filas.reduce((total, fila) => total + fila[indice + 2], 0));
       }
       filaTotal.insertCell().textContent = totalAuditorias.textContent;
-      filaTotal.insertCell().textContent = formatoLogroAuditorias(totalAuditoriasFiltradas);
+      pintarLogroAuditorias(filaTotal.insertCell(), totalAuditoriasFiltradas);
     }
 
-    function formatoLogroAuditorias(cantidad) {
-      return metaSemanalAuditorias > 0 ? porcentajeMetaAuditorias.format(cantidad / metaSemanalAuditorias) : "—";
+    function pintarLogroAuditorias(celda, cantidad) {
+      if (!(metaSemanalAuditorias > 0)) {
+        celda.textContent = "—";
+        return;
+      }
+      const logro = cantidad / metaSemanalAuditorias;
+      const porcentaje = Math.round(logro * 100);
+      celda.textContent = porcentajeMetaAuditorias.format(logro);
+      celda.className = "logro-auditorias";
+      celda.dataset.nivel = porcentaje >= 100 ? "alcanzado" : porcentaje >= 90 ? "cerca" : "bajo";
     }
 
-    function mostrarTablaConteos(tabla, conteos, formatoUltimaColumna) {
+    function mostrarTablaConteos(tabla, conteos, pintarUltimaColumna) {
       const grupos = [...conteos].sort(([nombreA, cantidadA], [nombreB, cantidadB]) =>
         cantidadB - cantidadA || nombreA.localeCompare(nombreB, "es"));
       const numeros = new Intl.NumberFormat("es-AR");
@@ -1031,7 +937,7 @@
         nombre.textContent = etiqueta;
         fila.append(nombre);
         for (const valor of [...porFecha, cantidad]) fila.insertCell().textContent = numeros.format(valor);
-        if (formatoUltimaColumna) fila.insertCell().textContent = formatoUltimaColumna(cantidad);
+        if (pintarUltimaColumna) pintarUltimaColumna(fila.insertCell(), cantidad);
       }
       tabla.hidden = !grupos.length;
     }
@@ -1045,7 +951,6 @@
       const enSmax = puedeVerSmax && location.hash === "#reclamos-smax";
       document.title = enSmax ? "SMAX" : enAuditorias ? "Auditorías" : tituloPestanaInicio;
       ingreso.hidden = conectado;
-      cabecera.hidden = !conectado;
       inicio.hidden = !conectado || enAuditorias || enSmax;
       auditorias.hidden = !enAuditorias;
       const mostrarTablero = enAuditorias && ["gerencia", "backoffice"].includes(perfil.rol);
@@ -1059,7 +964,6 @@
       if (!enSmax && !reclamosSmax.hidden) limpiarSmax();
       reclamosSmax.hidden = !enSmax;
       accesoSmax.hidden = !puedeVerSmax;
-      nombreSupervisor.textContent = perfil?.nombre ?? "";
       document.getElementById("elegir-supervisor").hidden = !conectado || perfil.rol === "supervisor";
       actualizarCategorias();
       if (enfocar) {
@@ -1069,8 +973,8 @@
     }
 
     selectorSupervisor.addEventListener("change", actualizarCategorias);
-    document.getElementById("cerrar-sesion").addEventListener("click", () => {
-      void sesionAuditoria.salir();
+    window.addEventListener("auditoria:salir", event => {
+      event.preventDefault();
       perfil = null;
       selectorSupervisor.value = "";
       history.replaceState(null, "", location.pathname + location.search);

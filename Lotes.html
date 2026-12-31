@@ -18,14 +18,13 @@
     }
 
     main {
-      width: min(480px, 100%);
+      width: 100%;
       min-height: 100vh;
       box-sizing: border-box;
       padding: 20px;
-      padding-bottom: 140px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       text-align: center;
       background: #111;
     }
@@ -312,7 +311,8 @@
     .acciones-lista {
       display: flex;
       gap: 10px;
-      margin-top: 16px;
+      margin-top: auto;
+      padding-top: 16px;
     }
 
     .acciones-lista button,
@@ -442,7 +442,7 @@
       background: #e53935;
     }
   </style>
-  <link rel="stylesheet" href="auditoria-responsive.css?v=cabecera-escritorio">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=perfil-movil">
 </head>
 <body class="pagina-lotes preparando-escritorio">
   <main>
@@ -559,7 +559,7 @@
     </form>
   </dialog>
   <script src="agenda-config.js"></script>
-  <script src="auditoria-sesion.js?v=lotes-escritorio"></script>
+  <script src="auditoria-sesion.js?v=perfil-movil"></script>
   <script>
     const formularioLote = document.querySelector(".lote-form");
     const listaLotes = document.getElementById("lista-lotes");

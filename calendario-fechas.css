@@ -1,0 +1,37 @@
+.calendario-fechas {
+  box-sizing: border-box;
+  width: min(25rem, calc(100% - 24px));
+  padding: 16px;
+  border: 1px solid #555;
+  border-radius: 12px;
+  background: #222;
+  color: #fff;
+}
+
+.calendario-fechas::backdrop { background: rgba(0, 0, 0, .75); }
+.calendario-fechas h3 { margin: 0 0 12px; font-size: 18px; }
+.calendario-fechas-nav, .calendario-fechas-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.calendario-fechas-acciones { justify-content: flex-end; }
+.calendario-fechas-acciones button { padding: 6px 10px; }
+.calendario-fechas-nav button { min-width: 36px; }
+.calendario-fechas-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0;
+  text-align: center;
+}
+.calendario-fechas-dias button {
+  min-height: 36px;
+  border: 1px solid #666;
+  border-radius: 6px;
+  background: #303030;
+  color: #fff;
+  cursor: pointer;
+}
+.calendario-fechas-dias button[aria-pressed="true"] { background: #b71c1c; }

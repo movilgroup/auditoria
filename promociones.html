@@ -21,6 +21,8 @@
       margin: auto;
       padding: 24px 16px;
       background: #111;
+      display: flex;
+      flex-direction: column;
     }
 
     .logo {
@@ -137,19 +139,26 @@
       background: #142f21;
       color: #86efac;
       cursor: pointer;
+      grid-column: 3;
+      grid-row: 2;
     }
 
     #descargar-promociones:hover:not(:disabled) { background: #1c4530; }
     #descargar-promociones:disabled { opacity: .55; cursor: default; }
     #descargar-promociones svg { width: 20px; height: 20px; }
 
+    @media (width < 48rem) {
+      .filtros-promociones > :nth-child(3) { grid-area: 2 / 1; }
+      .filtros-promociones > :nth-child(4) { grid-area: 2 / 2; }
+    }
+
     @media (min-width: 48rem) {
       .filtros-promociones:not([hidden]) {
-        grid-template-columns: minmax(44px, 1fr) repeat(2, minmax(0, 22rem)) minmax(44px, 1fr);
+        grid-template-columns: minmax(0, .7fr) minmax(0, 1fr) repeat(2, minmax(0, 1.4fr)) 44px;
         column-gap: 12px;
       }
 
-      .filtros-promociones > :first-child { grid-column: 2; }
+      #descargar-promociones { grid-column: auto; grid-row: auto; }
     }
 
     .filtros-promociones select.seleccionado,
@@ -163,11 +172,14 @@
     }
 
     nav {
-      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      margin-top: auto;
+      padding-top: 16px;
     }
 
     .btn-menu {
-      width: 100%;
+      min-width: 8rem;
       padding: 12px 20px;
       border: 1px solid #555;
       border-radius: 10px;
@@ -181,7 +193,7 @@
       background: #444;
     }
   </style>
-  <link rel="stylesheet" href="auditoria-responsive.css?v=logro-promociones">
+  <link rel="stylesheet" href="auditoria-responsive.css?v=perfil-movil">
 </head>
 <body class="pagina-promociones">
   <div id="loader" role="status" aria-label="Cargando promociones">
@@ -195,6 +207,14 @@
     <h1 id="titulo">Promociones</h1>
 
     <div id="filtros-promociones" class="filtros-promociones" hidden>
+      <div>
+        <label for="anio-promociones">Año</label>
+        <select id="anio-promociones"><option value="">Todos</option></select>
+      </div>
+      <div>
+        <label for="mes-promociones">Mes</label>
+        <select id="mes-promociones"><option value="">Todos</option></select>
+      </div>
       <div>
         <label for="supervisor">Supervisor</label>
         <select id="supervisor">
@@ -215,6 +235,7 @@
     </div>
     <p id="estado-descarga-promociones" role="status" hidden></p>
 
+    <div class="tablas-promociones">
     <div class="cuadro">
       <table aria-labelledby="titulo">
         <thead>
@@ -246,6 +267,7 @@
       </div>
       <p id="estado-vendedores" role="status" hidden>No hay vendedores registrados para este supervisor.</p>
     </section>
+    </div>
 
     <nav aria-label="Navegación de promociones">
       <button class="btn-menu" type="button" onclick="window.location.href='index.html'">Menú</button>
@@ -253,13 +275,16 @@
   </main>
 
   <script src="agenda-config.js"></script>
-  <script src="auditoria-sesion.js?v=cabecera-escritorio"></script>
+  <script src="auditoria-sesion.js?v=perfil-movil"></script>
   <script>
     const loader = document.getElementById("loader");
     const estado = document.getElementById("estado");
     const resumen = document.getElementById("resumen");
     const selector = document.getElementById("supervisor");
     const selectorVendedor = document.getElementById("vendedor-promociones");
+    const selectorAnio = document.getElementById("anio-promociones");
+    const selectorMes = document.getElementById("mes-promociones");
+    const detalleSupervisor = document.getElementById("detalle-supervisor");
     const botonDescarga = document.getElementById("descargar-promociones");
     const estadoDescarga = document.getElementById("estado-descarga-promociones");
     const cuadroVendedores = document.getElementById("cuadro-vendedores");
@@ -267,6 +292,24 @@
     const estadoVendedores = document.getElementById("estado-vendedores");
     const formatoCantidad = new Intl.NumberFormat("es-AR");
     const formatoLogro = new Intl.NumberFormat("es-AR", { style: "percent", maximumFractionDigits: 1 });
+    const formatoMes = new Intl.DateTimeFormat("es-AR", { month: "long", timeZone: "UTC" });
+
+    function periodoPromocion(celda) {
+      const valor = String(celda?.v ?? "").trim();
+      const gviz = /^Date\((\d{4}),(\d{1,2}),\d{1,2}(?:,.*)?\)$/.exec(valor);
+      const iso = /^(\d{4})-(\d{1,2})-\d{1,2}(?:$|[T\s])/.exec(valor);
+      const local = /^\d{1,2}[/.-](\d{1,2})[/.-](\d{4})(?:$|\s)/.exec(String(celda?.f ?? valor).trim());
+      const anio = gviz?.[1] ?? iso?.[1] ?? local?.[2] ?? "";
+      const mes = gviz ? Number(gviz[2]) + 1 : Number(iso?.[2] ?? local?.[1]);
+      return anio && mes >= 1 && mes <= 12 ? [anio, String(mes).padStart(2, "0")] : ["", ""];
+    }
+
+    function cargarOpcionesFiltro(selector, primeraOpcion, valores, etiqueta = valor => valor) {
+      const anterior = selector.value;
+      selector.replaceChildren(new Option(primeraOpcion, ""),
+        ...valores.map(valor => new Option(etiqueta(valor), valor)));
+      if (valores.includes(anterior)) selector.value = anterior;
+    }
 
     function sumarLote({ asignados, exitosos }, lote, cumplio) {
       if (!lote) return;
@@ -329,7 +372,7 @@
           throw new Error("La respuesta no contiene los datos de Seguimiento.");
         }
 
-        const supervisores = new Map();
+        const registros = [];
         for (const { c: celdas } of datos.table.rows) {
           const supervisor = String(celdas[0]?.v ?? "").trim();
           if (!supervisor || (esSupervisor && !sesionAuditoria.coincideSupervisor(perfil.auditoria, supervisor))) continue;
@@ -338,30 +381,14 @@
           const cumplio = String(celdas[3]?.v ?? "").trim().toLowerCase();
           if (!vendedor && !lote) continue;
 
-          if (!supervisores.has(supervisor)) {
-            supervisores.set(supervisor, {
-              asignados: new Set(), exitosos: new Set(), vendedores: new Map()
-            });
-          }
-          const grupo = supervisores.get(supervisor);
-          sumarLote(grupo, lote, cumplio);
-          if (!vendedor) continue;
-
-          if (!grupo.vendedores.has(vendedor)) {
-            grupo.vendedores.set(vendedor, { asignados: new Set(), exitosos: new Set(), registros: [] });
-          }
-          const detalleVendedor = grupo.vendedores.get(vendedor);
-          sumarLote(detalleVendedor, lote, cumplio);
           const textoCelda = indice => String(celdas[indice]?.f ?? celdas[indice]?.v ?? "");
-          detalleVendedor.registros.push([textoCelda(4), supervisor, vendedor, textoCelda(5),
-            textoCelda(6), lote, textoCelda(7), textoCelda(3)]);
+          const [anio, mes] = periodoPromocion(celdas[4]);
+          registros.push({ anio, mes, supervisor, vendedor, lote, cumplio,
+            filaExcel: [textoCelda(4), supervisor, vendedor, textoCelda(5),
+              textoCelda(6), lote, textoCelda(7), textoCelda(3)] });
         }
 
-        const filas = ordenarPorNombre(supervisores);
-        mostrarFilas(resumen, filas);
-        for (const [supervisor] of filas) {
-          selector.add(new Option(supervisor, supervisor));
-        }
+        let supervisores = new Map();
         let exportando = false;
 
         function mostrarDetalleVendedor() {
@@ -371,6 +398,7 @@
             .filter(([nombre]) => !nombreVendedor || nombre === nombreVendedor) : [];
           selectorVendedor.classList.toggle("seleccionado", Boolean(nombreVendedor));
           mostrarFilas(vendedores, filasVendedores);
+          detalleSupervisor.hidden = !grupo;
           cuadroVendedores.hidden = filasVendedores.length === 0;
           estadoVendedores.hidden = !grupo || filasVendedores.length > 0;
           botonDescarga.disabled = exportando || !nombreVendedor || filasVendedores.length === 0;
@@ -385,12 +413,50 @@
             fila.classList.toggle("seleccionado", fila.cells[0].textContent === nombreSupervisor);
           }
           const nombres = grupo ? ordenarPorNombre(grupo.vendedores).map(([nombre]) => nombre) : [];
-          selectorVendedor.replaceChildren(new Option("Todos los vendedores", ""),
-            ...nombres.map(nombre => new Option(nombre, nombre)));
+          cargarOpcionesFiltro(selectorVendedor, "Todos los vendedores", nombres);
           selectorVendedor.disabled = nombres.length === 0;
           mostrarDetalleVendedor();
         }
 
+        function actualizarPeriodo() {
+          const anio = selectorAnio.value;
+          const delAnio = registros.filter(fila => !anio || fila.anio === anio);
+          const meses = [...new Set(delAnio.map(fila => fila.mes).filter(Boolean))].sort();
+          cargarOpcionesFiltro(selectorMes, "Todos", meses,
+            mes => formatoMes.format(new Date(`2000-${mes}-01T00:00:00Z`)));
+          const mes = selectorMes.value;
+          selectorAnio.classList.toggle("seleccionado", Boolean(anio));
+          selectorMes.classList.toggle("seleccionado", Boolean(mes));
+          supervisores = new Map();
+          for (const registro of delAnio) {
+            if (mes && registro.mes !== mes) continue;
+            const { supervisor, vendedor, lote, cumplio, filaExcel } = registro;
+            if (!supervisores.has(supervisor)) {
+              supervisores.set(supervisor, { asignados: new Set(), exitosos: new Set(), vendedores: new Map() });
+            }
+            const grupo = supervisores.get(supervisor);
+            sumarLote(grupo, lote, cumplio);
+            if (!vendedor) continue;
+            if (!grupo.vendedores.has(vendedor)) {
+              grupo.vendedores.set(vendedor, { asignados: new Set(), exitosos: new Set(), registros: [] });
+            }
+            const detalleVendedor = grupo.vendedores.get(vendedor);
+            sumarLote(detalleVendedor, lote, cumplio);
+            detalleVendedor.registros.push(filaExcel);
+          }
+          const filas = ordenarPorNombre(supervisores);
+          mostrarFilas(resumen, filas);
+          cargarOpcionesFiltro(selector, "Elegí un supervisor", filas.map(([nombre]) => nombre));
+          if (esSupervisor && filas.length === 1) selector.value = filas[0][0];
+          mostrarDetalleSupervisor();
+          estado.textContent = anio || mes ? "No hay promociones para el período seleccionado."
+            : esSupervisor ? "No hay promociones registradas para tu supervisión." : "Todavía no hay lotes asignados.";
+          estado.hidden = filas.length > 0;
+        }
+
+        cargarOpcionesFiltro(selectorAnio, "Todos", [...new Set(registros.map(fila => fila.anio).filter(Boolean))].sort().reverse());
+        selectorAnio.addEventListener("change", actualizarPeriodo);
+        selectorMes.addEventListener("change", actualizarPeriodo);
         selector.addEventListener("change", mostrarDetalleSupervisor);
         selectorVendedor.addEventListener("change", mostrarDetalleVendedor);
         botonDescarga.addEventListener("click", async () => {
@@ -416,17 +482,8 @@
             botonDescarga.disabled = !selectorVendedor.value;
           }
         });
-        document.getElementById("filtros-promociones").hidden = filas.length === 0;
-        document.getElementById("detalle-supervisor").hidden = filas.length === 0;
-        if (esSupervisor && filas.length === 1) {
-          selector.value = filas[0][0];
-          mostrarDetalleSupervisor();
-        }
-
-        estado.textContent = filas.length ? "" : esSupervisor
-          ? "No hay promociones registradas para tu supervisión."
-          : "Todavía no hay lotes asignados.";
-        estado.hidden = filas.length > 0;
+        document.getElementById("filtros-promociones").hidden = registros.length === 0;
+        actualizarPeriodo();
       } catch (error) {
         estado.textContent = "No se pudo cargar el resumen. Recargá la página para volver a intentar.";
         estado.hidden = false;

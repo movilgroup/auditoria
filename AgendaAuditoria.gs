@@ -293,11 +293,14 @@ function validarAsignacion_(carga, usuario, config) {
 }
 
 function consultarAgendaAuditoria_(cuenta, fecha, filtros = {}) {
-  if (fecha !== "" && fecha !== undefined) {
-    if (typeof fecha !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new Error("datos");
-    const dia = new Date(fecha + "T00:00:00Z");
-    if (isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== fecha) throw new Error("datos");
+  const seleccion = filtros.fechas ?? (fecha === "" || fecha === undefined ? [] : [fecha]);
+  if (!Array.isArray(seleccion)) throw new Error("datos");
+  for (const elegida of seleccion) {
+    if (typeof elegida !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(elegida)) throw new Error("datos");
+    const dia = new Date(elegida + "T00:00:00Z");
+    if (isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== elegida) throw new Error("datos");
   }
+  const fechas = new Set(seleccion);
   const propiedades = PropertiesService.getScriptProperties();
   const alcance = alcanceVendedores_(cuenta, { equipos: propiedades.getProperty("AUDITORIA_EQUIPOS_URL") });
   const vendedores = alcance ? new Set(alcance) : null;
@@ -316,7 +319,7 @@ function consultarAgendaAuditoria_(cuenta, fecha, filtros = {}) {
     const fechaAgenda = agenda || normalizarFechaConsulta_(fila[0]);
     const vendedorNormalizado = normalizarNombreAuditoria_(vendedor);
     if (!vendedor || (vendedores && !vendedores.has(vendedorNormalizado))) return [];
-    if (fecha && fechaAgenda !== fecha) return [];
+    if (fechas.size && !fechas.has(fechaAgenda)) return [];
     if (vendedorFiltro && vendedorNormalizado !== vendedorFiltro) return [];
     if (supervisorFiltro && normalizarNombreAuditoria_(fila[3]) !== supervisorFiltro) return [];
     const tipo = String(fila[14] || "tarea");
